@@ -63,13 +63,6 @@ notes that survive closing the app without ever being saved to a file.
 - **Theme**: Use system setting (default), Light, Dark. The title bar follows (its color matches the tab bar on Windows 11).
 - **Font**: any installed font family, Regular/Bold/Italic/Bold italic, 8–72 pt (default Consolas 11 pt). Chinese text falls back to Microsoft JhengHei.
 
-### Language
-- English or Traditional Chinese (繁體中文): everything the app says, the page's words and the app's own (open and save dialogs, errors, the big-file question). Settings › Language: Use system setting (default), English, 繁體中文. A change applies at once, the settings dialog included.
-- Use system setting takes the top of Windows' preferred languages (Settings › Time & language › Language & region), not the display language, which can be English with Chinese preferred: Traditional Chinese for zh-Hant, zh-TW, zh-HK, zh-MO; English for anything else, Simplified Chinese too. Without that list, the display language.
-- Windows' error messages come in the UI language when Windows has it installed, else in Windows' own.
-- The app remembers the setting in `window.bin` too, so its words are right before the page loads (a file opened at start that is too big, say).
-- The exe's name (Task Manager, Explorer's "Open with") is always Notepad.
-
 ### Markdown preview
 - Alt+P, View › Markdown preview, or the button left of ⚙ (shown for `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn` files, and wherever the preview is on) opens the preview beside the text, each half of the width; again closes it. It works on any tab; each tab keeps its own, in the session too.
 - It follows the text as it is typed (a moment after typing stops). Scrolling either side scrolls the other to the same place: the side last scrolled, clicked or typed in leads. Text and size follow the editor's zoom and font size; Ctrl+wheel zooms there too.
@@ -112,6 +105,15 @@ The defaults below. Those in the first part of the table can be changed in Setti
 | Alt+F / Alt+E / Alt+V | Open the File / Edit / View menu (then arrows, Enter, Esc) |
 
 Ctrl+, is not a default: the Bopomofo IME takes it for a full-width comma. F12 is there for Save as because AMD Software takes Ctrl+Shift+S on its own. The preview is Alt+P (as Explorer's preview pane), not VS Code's Ctrl+Shift+V, which pastes here.
+
+## v0.2 (2026-12-14)
+
+### Language
+- English or Traditional Chinese (繁體中文): everything the app says, the page's words and the app's own (open and save dialogs, errors, the big-file question). Settings › Language: Use system setting (default), English, 繁體中文. A change applies at once, the settings dialog included.
+- Use system setting takes the top of Windows' preferred languages (Settings › Time & language › Language & region), not the display language, which can be English with Chinese preferred: Traditional Chinese for zh-Hant, zh-TW, zh-HK, zh-MO; English for anything else, Simplified Chinese too. Without that list, the display language.
+- Windows' error messages come in the UI language when Windows has it installed, else in Windows' own.
+- The app remembers the setting in `window.bin` too, so its words are right before the page loads (a file opened at start that is too big, say).
+- The exe's name (Task Manager, Explorer's "Open with") is always Notepad.
 
 ### App shell
 - Browser behavior is off: no browser shortcuts (F5, Ctrl+F… go to the page), no DevTools, no page zoom or pinch zoom, no swipe navigation, no autofill. Nothing may navigate away from the page once loaded (a stray drop would otherwise replace it). Right-click opens a menu only in text fields.
