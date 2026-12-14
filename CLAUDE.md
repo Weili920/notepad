@@ -1,4 +1,4 @@
-# 琥珀記事本（Amber Notepad）
+# 記事本
 
 取代 Windows 記事本：C++ Win32 視窗 + WebView2，介面寫在 HTML，架構照 `e:\Projects\Interest-Calculator`。分頁、可開檔也可隨手記（未存內容關掉也會留著）。功能與規則見 [docs/PLAN.md](docs/PLAN.md)。
 
@@ -13,12 +13,12 @@
   - 尋找的標記畫在 textarea 後面的 `#backdrop`：字型、padding、換行規則必須和 `.editor` 一致（同一條 CSS 規則），改其中一邊會對不齊
   - `--chrome` 色要和 main.cpp 的 `kDarkChrome`／`kLightChrome` 一致（頁面還沒畫出來前視窗先顯示這個色）
   - 版本號在 `src/version.h`（app.rc 和 main.cpp 都讀它）
-  - 程式名稱「琥珀記事本」出現在四處：ui.html 的 `APP_NAME` 和 `<title>`、main.cpp 的 `kAppName`、app.rc 的 FileDescription／ProductName（「開啟檔案」清單顯示這個）；不叫「記事本」，免得清單裡和 Windows 內建的分不出來
+  - 程式名稱「記事本」出現在四處：ui.html 的 `APP_NAME` 和 `<title>`、main.cpp 的 `kAppName`、app.rc 的 FileDescription／ProductName（「開啟檔案」清單顯示這個）。刻意和 Windows 內建的同名：曾改叫「琥珀記事本」，2026-12-14 使用者決定改回
 - `tools/make-icon.ps1`：產生 `res/app.ico`（琥珀色底、三行白線）
-- 資料都在 `%LOCALAPPDATA%\AmberNotepad`：`state.json`（頁面寫）、`buffers\<分頁 id>.txt`（未存內容）、`window.bin`、`EBWebView\`。exe 旁邊不產生任何檔案
+- 資料都在 `%LOCALAPPDATA%\Notepad`：`state.json`（頁面寫）、`buffers\<分頁 id>.txt`（未存內容）、`window.bin`、`EBWebView\`。exe 旁邊不產生任何檔案
 
 ## 建置與驗證
-- 建置：`powershell -ExecutionPolicy Bypass -File build.ps1` → `out\amber-notepad.exe`（約 390 KB）。改 `ui.html` 也要重建；exe 開著時會連結失敗（LNK1104），先關掉（`PostMessage(WM_CLOSE)` 給視窗類別 `Weili920.AmberNotepad`）
+- 建置：`powershell -ExecutionPolicy Bypass -File build.ps1` → `out\notepad.exe`（約 390 KB）。改 `ui.html` 也要重建；exe 開著時會連結失敗（LNK1104），先關掉（`PostMessage(WM_CLOSE)` 給視窗類別 `Weili920.Notepad`）
 - 測試：`node tests/core.test.js`；`build.ps1 -Test` 編譯並執行 `tests/textio.test.cpp`（不需要 WebView2 SDK）。GitHub 每次 push 都跑兩個
   - `core.test.js` 裡從 vm context 拿到的陣列不是同一個 realm，比較用 `same()`（先 JSON 來回一次），`assert.deepEqual` 會失敗
 - 看介面不必開 exe：headless Edge 截 `src/ui.html` 的副本。沒有 `chrome.webview` 時頁面用 `fakeHost` 回應，副本可以注入 `<script>` 用 `openFileData`／`makeTab` 造分頁

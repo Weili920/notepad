@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<title>琥珀記事本</title>
+<title>記事本</title>
 <style>
   /* --chrome must match kDarkChrome / kLightChrome in main.cpp: the window shows it before the page. */
   :root {
@@ -523,7 +523,7 @@ function loadState(raw) {
 
 // ---------- page ----------
 
-const APP_NAME = '琥珀記事本';  // also <title>, main.cpp kAppName and res/app.rc
+const APP_NAME = '記事本';  // also <title>, main.cpp kAppName and res/app.rc
 const $ = id => document.getElementById(id);
 const app = $('app'), tabsEl = $('tabs'), editors = $('editors'), backdrop = $('backdrop'), findBox = $('find');
 const findInput = $('find-input'), replaceInput = $('replace-input'), findField = $('find-field'), findCount = $('find-count');
