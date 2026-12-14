@@ -3,7 +3,9 @@
 // rather than a browser, and does what a page can't do on its own:
 // - read and write files in their encoding (src/textio.h), and show the open and save dialogs;
 // - keep the session between runs in %LOCALAPPDATA%\Notepad: state.json (written by the page),
-//   buffers\<tab id>.txt (each tab's unsaved text) and window.bin (the window's place and colors);
+//   buffers\<tab id>.txt (each tab's unsaved text) and window.bin (the window's place, colors and
+//   language);
+// - say its own words (dialogs, errors) in the page's language, and tell the page Windows' choice;
 // - keep to one window: a second launch hands its files to the first and exits;
 // - pass on files from the command line or dropped on the window, and the clipboard for the menu;
 // - open web links from the Markdown preview in the default browser.
@@ -18,6 +20,8 @@
 #include <wrl.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <vector>
@@ -33,7 +37,6 @@ using Microsoft::WRL::Make;
 
 namespace {
 
-constexpr wchar_t kAppName[] = L"記事本";
 constexpr wchar_t kClass[] = L"Weili920.Notepad";        // a second launch finds the window by it
 constexpr wchar_t kMutex[] = L"Local\\Weili920.Notepad";  // held by the copy that owns the window
 constexpr ULONG_PTR kCopyFiles = 0x4E50;                   // WM_COPYDATA from a second launch
@@ -46,13 +49,33 @@ constexpr ULONGLONG kAskSize = 50ull << 20;   // ask before opening a file bigge
 constexpr ULONGLONG kMaxSize = 256ull << 20;  // and refuse one bigger than this
 constexpr UINT kRequestMsg = WM_APP + 1;      // lParam: new std::wstring, a message from the page
 constexpr UINT kFilesMsg = WM_APP + 2;        // lParam: new std::wstring, "\n"-joined paths
-constexpr wchar_t kNeedRuntime[] =
-    L"這個程式需要 Microsoft Edge WebView2 Runtime（Windows 11 已內建）。請先安裝，再重新開啟。";
+
+// What this file says itself, in each UI language (src/ui.html's WORDS has the page's). {1}, {2}:
+// what Fill puts in.
+struct Words {
+  const wchar_t* lang;  // as the page names it
+  LANGID langId;        // for Windows' own error messages
+  const wchar_t *appName, *needRuntime, *noWebView, *folder, *tooBig, *askBig, *error;
+  const wchar_t *autoDetect, *utf8Bom, *encodingBox, *allFiles, *textFiles;
+};
+constexpr Words kEnglish{
+    L"en", MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), L"Notepad",
+    L"Notepad needs the Microsoft Edge WebView2 Runtime (built into Windows 11). Install it, then open Notepad again.",
+    L"WebView2 couldn't start.", L"This is a folder, not a file.", L"The file is too big to open ({1} MB).",
+    L"\"{1}\" is {2} MB: opening and editing it may be slow.\n\nOpen it anyway?", L"Error {1}",
+    L"Auto-detect", L"UTF-8 with BOM", L"&Encoding:", L"All files (*.*)", L"Text documents (*.txt)"};
+constexpr Words kChinese{
+    L"zh-TW", MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL), L"記事本",  // 0x0404
+    L"這個程式需要 Microsoft Edge WebView2 Runtime（Windows 11 已內建）。請先安裝，再重新開啟。",
+    L"WebView2 無法啟動。", L"這是資料夾，不是檔案。", L"檔案太大（{1} MB），無法開啟。",
+    L"「{1}」有 {2} MB，開啟和編輯可能會很慢。\n\n仍要開啟嗎？", L"錯誤 {1}",
+    L"自動偵測", L"含 BOM 的 UTF-8", L"編碼(&E)：", L"所有檔案 (*.*)", L"文字文件 (*.txt)"};
 
 struct Saved {  // window.bin
   WINDOWPLACEMENT place;
   COLORREF chrome;
   BOOL dark;
+  wchar_t lang[8];  // the page's language setting: auto, en or zh-TW. Files from before it end here.
 };
 
 HWND g_hwnd = nullptr;
@@ -67,8 +90,51 @@ bool g_quitting = false;     // the page said "quit"
 std::vector<std::wstring> g_pending;  // files to open once the page is ready
 bool g_pendingNewTab = false;         // a second launch without files asked for a new tab
 Saved g_saved{};
+const Words* g_words = &kEnglish;     // the UI language's: WordsFor(g_saved.lang)
 
-void Fatal(const wchar_t* msg) { MessageBoxW(g_hwnd, msg, kAppName, MB_ICONERROR); }
+// The UI language Windows asks for: the top of the user's preferred languages (Settings › Time &
+// language › Language & region; GlobalizationPreferences.Languages reads the same list), not the
+// display language, which can be English with Chinese preferred. Traditional Chinese for zh-Hant,
+// zh-TW, zh-HK and zh-MO; English for anything else, Simplified Chinese too.
+const Words& WindowsWords() {
+  constexpr wchar_t kKey[] = L"Control Panel\\International\\User Profile";
+  std::wstring top;
+  DWORD size = 0;
+  if (RegGetValueW(HKEY_CURRENT_USER, kKey, L"Languages", RRF_RT_REG_MULTI_SZ, nullptr, nullptr, &size) == ERROR_SUCCESS &&
+      size) {
+    std::wstring list(size / sizeof(wchar_t) + 1, L'\0');
+    if (RegGetValueW(HKEY_CURRENT_USER, kKey, L"Languages", RRF_RT_REG_MULTI_SZ, nullptr, list.data(), &size) ==
+        ERROR_SUCCESS)
+      top = list.c_str();  // the first of the list
+  }
+  if (top.empty()) {  // no list: the display language
+    wchar_t name[LOCALE_NAME_MAX_LENGTH];
+    if (LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), name, LOCALE_NAME_MAX_LENGTH, 0)) top = name;
+  }
+  const auto has = [&](const wchar_t* part) { return top.find(part) != std::wstring::npos; };
+  const bool zh = top.rfind(L"zh", 0) == 0 && (top.size() == 2 || top[2] == L'-');
+  return zh && !has(L"Hans") && (has(L"Hant") || has(L"-TW") || has(L"-HK") || has(L"-MO")) ? kChinese : kEnglish;
+}
+
+// The words for the page's language setting: "en", "zh-TW", or "auto" (or none yet) for Windows' choice.
+const Words& WordsFor(const std::wstring& setting) {
+  if (setting == kEnglish.lang) return kEnglish;
+  if (setting == kChinese.lang) return kChinese;
+  return WindowsWords();
+}
+
+// `pattern` with {1}, {2}... replaced by `args`.
+std::wstring Fill(const wchar_t* pattern, std::initializer_list<std::wstring> args) {
+  std::wstring s = pattern;
+  int i = 0;
+  for (const auto& a : args) {
+    const std::wstring mark = L"{" + std::to_wstring(++i) + L"}";
+    if (const size_t at = s.find(mark); at != std::wstring::npos) s.replace(at, mark.size(), a);
+  }
+  return s;
+}
+
+void Fatal(const wchar_t* msg) { MessageBoxW(g_hwnd, msg, g_words->appName, MB_ICONERROR); }
 
 int Scale(int css, UINT dpi) { return MulDiv(css, dpi, 96); }
 
@@ -139,12 +205,15 @@ std::vector<std::wstring> Lines(const std::wstring& s) {
   return lines;
 }
 
-// Windows' own words for an error code, in the user's language.
+// Windows' own words for an error code: in the UI language if Windows has that language, else in its own.
 std::wstring ErrorText(DWORD err) {
   wchar_t* buf = nullptr;
-  FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
-                 err, 0, (LPWSTR)&buf, 0, nullptr);
-  std::wstring s = buf ? buf : L"錯誤 " + std::to_wstring(err);
+  for (const DWORD lang : {(DWORD)g_words->langId, 0ul}) {
+    if (FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                       nullptr, err, lang, (LPWSTR)&buf, 0, nullptr))
+      break;
+  }
+  std::wstring s = buf ? buf : Fill(g_words->error, {std::to_wstring(err)});
   LocalFree(buf);
   while (!s.empty() && (s.back() == L'\n' || s.back() == L'\r' || s.back() == L' ')) s.pop_back();
   return s;
@@ -247,7 +316,7 @@ std::wstring ReadForPage(const std::wstring& path, const std::wstring& encId) {
   const std::wstring j = L"\"path\":" + Json(path);
   const DWORD attrs = GetFileAttributesW(path.c_str());
   if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY))
-    return j + L",\"error\":\"這是資料夾，不是檔案。\"";
+    return j + L",\"error\":" + Json(g_words->folder);
   // Share everything, so a log another program is still writing opens too.
   HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                          OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
@@ -262,11 +331,11 @@ std::wstring ReadForPage(const std::wstring& path, const std::wstring& encId) {
   const std::wstring mb = std::to_wstring((size + (1 << 19)) >> 20);
   if (size > kMaxSize) {
     CloseHandle(f);
-    return j + L",\"error\":" + Json(L"檔案太大（" + mb + L" MB），無法開啟。");
+    return j + L",\"error\":" + Json(Fill(g_words->tooBig, {mb}));
   }
   if (size > kAskSize) {
-    const std::wstring ask = L"「" + FileName(path) + L"」有 " + mb + L" MB，開啟和編輯可能會很慢。\n\n仍要開啟嗎？";
-    if (MessageBoxW(g_hwnd, ask.c_str(), kAppName, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+    const std::wstring ask = Fill(g_words->askBig, {FileName(path), mb});
+    if (MessageBoxW(g_hwnd, ask.c_str(), g_words->appName, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
       CloseHandle(f);
       return j + L",\"cancelled\":true";
     }
@@ -322,9 +391,9 @@ DWORD WriteUserFile(const std::wstring& path, const std::string& bytes) {
 // `extra` (an encoding the file already has) is added when it isn't one of them.
 std::vector<std::pair<std::wstring, std::wstring>> Encodings(bool withAuto, const std::wstring& extra) {
   std::vector<std::pair<std::wstring, std::wstring>> list;
-  if (withAuto) list.push_back({L"auto", L"自動偵測"});
+  if (withAuto) list.push_back({L"auto", g_words->autoDetect});
   list.push_back({L"utf8", L"UTF-8"});
-  list.push_back({L"utf8bom", L"含 BOM 的 UTF-8"});
+  list.push_back({L"utf8bom", g_words->utf8Bom});
   list.push_back({L"utf16le", L"UTF-16 LE"});
   list.push_back({L"utf16be", L"UTF-16 BE"});
   if (GetACP() != CP_UTF8) list.push_back({L"cp" + std::to_wstring(GetACP()), L"ANSI"});
@@ -340,12 +409,12 @@ std::vector<std::pair<std::wstring, std::wstring>> Encodings(bool withAuto, cons
 
 constexpr DWORD kEncGroup = 1, kEncCombo = 2;
 
-// Adds the 編碼 box to a dialog, with `selected` chosen.
+// Adds the Encoding box to a dialog, with `selected` chosen.
 void AddEncodingBox(IFileDialog* d, const std::vector<std::pair<std::wstring, std::wstring>>& list,
                     const std::wstring& selected) {
   ComPtr<IFileDialogCustomize> c;
   if (FAILED(d->QueryInterface(IID_PPV_ARGS(&c)))) return;
-  c->StartVisualGroup(kEncGroup, L"編碼(&E)：");
+  c->StartVisualGroup(kEncGroup, g_words->encodingBox);
   c->AddComboBox(kEncCombo);
   c->EndVisualGroup();
   for (DWORD i = 0; i < list.size(); ++i) {
@@ -375,7 +444,7 @@ std::wstring ItemPath(IShellItem* item) {
 void OpenDialog() {
   ComPtr<IFileOpenDialog> d;
   if (FAILED(CoCreateInstance(__uuidof(FileOpenDialog), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&d)))) return;
-  const COMDLG_FILTERSPEC types[] = {{L"所有檔案 (*.*)", L"*.*"}, {L"文字文件 (*.txt)", L"*.txt"}};
+  const COMDLG_FILTERSPEC types[] = {{g_words->allFiles, L"*.*"}, {g_words->textFiles, L"*.txt"}};
   d->SetFileTypes(2, types);
   FILEOPENDIALOGOPTIONS o = 0;
   d->GetOptions(&o);
@@ -402,7 +471,7 @@ bool SaveDialog(const std::wstring& current, const std::wstring& suggested, std:
   ComPtr<IFileSaveDialog> d;
   if (FAILED(CoCreateInstance(__uuidof(FileSaveDialog), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&d)))) return false;
   const std::wstring name = current.empty() ? suggested : FileName(current);
-  const COMDLG_FILTERSPEC types[] = {{L"文字文件 (*.txt)", L"*.txt"}, {L"所有檔案 (*.*)", L"*.*"}};
+  const COMDLG_FILTERSPEC types[] = {{g_words->textFiles, L"*.txt"}, {g_words->allFiles, L"*.*"}};
   d->SetFileTypes(2, types);
   const size_t dot = name.find_last_of(L'.');
   const bool txt = dot == std::wstring::npos || _wcsicmp(name.c_str() + dot, L".txt") == 0;
@@ -546,6 +615,7 @@ void OpenPaths(const std::vector<std::wstring>& paths) {
 // "init": the saved session, the unsaved text of each tab, and the files waiting to be opened.
 void SendInit() {
   std::wstring j = L"{\"type\":\"init\",\"version\":\"" APP_VERSION L"\",\"acp\":" + std::to_wstring(GetACP());
+  j += L",\"winLang\":" + Json(WindowsWords().lang);
   j += L",\"state\":" + Json(g_dir.empty() ? L"" : Wide(ReadAll(g_dir + L"\\state.json")));
   j += L",\"buffers\":{";
   bool first = true;
@@ -609,6 +679,9 @@ void Handle(const std::wstring& m) {
     Reply(rest, L"\"text\":" + Json(ClipboardText()));
   } else if (verb == L"title") {
     SetWindowTextW(g_hwnd, rest.c_str());
+  } else if (verb == L"lang") {  // lang\n<auto|en|zh-TW>: the page's setting, kept for the next start too
+    wcsncpy_s(g_saved.lang, rest.c_str(), _TRUNCATE);
+    g_words = &WordsFor(g_saved.lang);
   } else if (verb == L"theme") {  // theme\n<dark|light>\n#rrggbb
     const auto f = Split(rest, 2);
     if (f[1].size() == 7 && f[1][0] == L'#') {
@@ -685,7 +758,7 @@ HRESULT OnController(HRESULT hr, ICoreWebView2Controller* raw) {
     g_ctl->get_CoreWebView2(&g_view);
   }
   if (!g_view) {
-    Fatal(L"WebView2 無法啟動。");
+    Fatal(g_words->noWebView);
     PostQuitMessage(1);
     return S_OK;
   }
@@ -757,7 +830,7 @@ HRESULT OnEnvironment(HRESULT hr, ICoreWebView2Environment* env) {
     hr = env->CreateCoreWebView2Controller(
         g_hwnd, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(OnController).Get());
   if (FAILED(hr) || !env) {
-    Fatal(kNeedRuntime);
+    Fatal(g_words->needRuntime);
     PostQuitMessage(1);
   }
   return S_OK;
@@ -885,12 +958,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
 
   g_dir = DataDir();
   const std::string saved = g_dir.empty() ? std::string() : ReadAll(g_dir + L"\\window.bin");
-  if (saved.size() == sizeof g_saved) memcpy(&g_saved, saved.data(), sizeof g_saved);
+  if (saved.size() == sizeof g_saved || saved.size() == offsetof(Saved, lang))  // older ones have no lang
+    memcpy(&g_saved, saved.data(), saved.size());
   if (g_saved.place.length != sizeof g_saved.place) {
     g_saved = {};
     g_saved.dark = SystemUsesDark();
     g_saved.chrome = g_saved.dark ? kDarkChrome : kLightChrome;
   }
+  g_saved.lang[std::size(g_saved.lang) - 1] = 0;
+  g_words = &WordsFor(g_saved.lang);
   g_brush = CreateSolidBrush(g_saved.chrome);
 
   WNDCLASSEXW wc{sizeof wc};
@@ -912,7 +988,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
   const int w = std::min<int>(r.right - r.left, work.right - work.left);
   const int h = std::min<int>(r.bottom - r.top, work.bottom - work.top);
-  g_hwnd = CreateWindowExW(0, kClass, kAppName, WS_OVERLAPPEDWINDOW, work.left + (work.right - work.left - w) / 2,
+  g_hwnd = CreateWindowExW(0, kClass, g_words->appName, WS_OVERLAPPEDWINDOW, work.left + (work.right - work.left - w) / 2,
                            work.top + (work.bottom - work.top - h) / 2, w, h, nullptr, nullptr, inst, nullptr);
   if (!g_hwnd) return 1;
   ApplyTheme(g_saved.dark, g_saved.chrome);
@@ -938,7 +1014,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
       nullptr, g_dir.empty() ? nullptr : g_dir.c_str(), options.Get(),
       Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(OnEnvironment).Get());
   if (FAILED(hr)) {
-    Fatal(kNeedRuntime);
+    Fatal(g_words->needRuntime);
     return 1;
   }
 

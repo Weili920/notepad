@@ -28,13 +28,40 @@ function test(name, fn) {
   }
 }
 
+// The words: English unless a test says otherwise (inLang puts it back).
+const WORDS = get('WORDS'), LANGS = get('LANGS'), setLanguage = get('setLanguage'), tr = get('tr');
+function inLang(lang, fn) {
+  setLanguage(lang);
+  try { fn(); } finally { setLanguage('en'); }
+}
+test('every language has the words English has, of the same kind', () => {
+  const shape = v => typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v;
+  for (const lang of Object.keys(WORDS)) same(shape(WORDS[lang]), shape(WORDS.en), lang);
+  same(Object.keys(LANGS), Object.keys(WORDS));
+});
+test('words with something in them', () => {
+  assert.equal(tr('chars', '1', 1), '1 character');
+  assert.equal(tr('chars', '1,234', 1234), '1,234 characters');
+  assert.equal(tr('notFound', 'cat'), 'Couldn\'t find "cat"');
+  inLang('zh-TW', () => assert.equal(tr('notFound', 'cat'), '找不到「cat」'));
+});
+test('an unknown language is English', () => {
+  inLang('fr', () => assert.equal(tr('untitled'), 'Untitled'));
+  inLang('constructor', () => assert.equal(tr('untitled'), 'Untitled'));
+});
+
 const encodingLabel = get('encodingLabel'), saveEncodings = get('saveEncodings'), reopenEncodings = get('reopenEncodings');
 test('encoding labels', () => {
   assert.equal(encodingLabel('utf8', 950), 'UTF-8');
-  assert.equal(encodingLabel('utf8bom', 950), '含 BOM 的 UTF-8');
+  assert.equal(encodingLabel('utf8bom', 950), 'UTF-8 with BOM');
   assert.equal(encodingLabel('cp950', 950), 'ANSI');
-  assert.equal(encodingLabel('cp936', 950), '簡體中文 (GBK)');
-  assert.equal(encodingLabel('cp1250', 950), '字碼頁 1250');
+  assert.equal(encodingLabel('cp936', 950), 'Simplified Chinese (GBK)');
+  assert.equal(encodingLabel('cp1250', 950), 'Code page 1250');
+  inLang('zh-TW', () => {
+    assert.equal(encodingLabel('utf8bom', 950), '含 BOM 的 UTF-8');
+    assert.equal(encodingLabel('cp936', 950), '簡體中文 (GBK)');
+    assert.equal(encodingLabel('cp1250', 950), '字碼頁 1250');
+  });
 });
 test('save encodings: ANSI last, the tab\'s own added', () => {
   same(saveEncodings(950, 'utf8').map(e => e[0]), ['utf8', 'utf8bom', 'utf16le', 'utf16be', 'cp950']);
@@ -43,7 +70,8 @@ test('save encodings: ANSI last, the tab\'s own added', () => {
 });
 test('reopen encodings name ANSI\'s code page and skip it among the others', () => {
   const list = reopenEncodings(950);
-  assert.ok(list.some(([id, label]) => id === 'cp950' && label === 'ANSI：繁體中文 (Big5)'));
+  assert.ok(list.some(([id, label]) => id === 'cp950' && label === 'ANSI: Traditional Chinese (Big5)'));
+  inLang('zh-TW', () => assert.ok(reopenEncodings(950).some(([id, label]) => id === 'cp950' && label === 'ANSI：繁體中文 (Big5)')));
   assert.equal(list.filter(([id]) => id === 'cp950').length, 1);
 });
 
@@ -59,14 +87,16 @@ test('paths', () => {
 
 const untitledName = get('untitledName'), suggestName = get('suggestName');
 test('untitled tabs take their first line with text', () => {
-  assert.equal(untitledName(''), '未命名');
-  assert.equal(untitledName('  \n\n   '), '未命名');
+  assert.equal(untitledName(''), 'Untitled');
+  assert.equal(untitledName('  \n\n   '), 'Untitled');
+  inLang('zh-TW', () => assert.equal(untitledName(''), '未命名'));
   assert.equal(untitledName('\n  購物清單  \n牛奶'), '購物清單');
   assert.equal(untitledName('x'.repeat(40)), 'x'.repeat(32) + '…');
   assert.equal(untitledName('😀'.repeat(40)), '😀'.repeat(32) + '…', 'cut by characters, not halves of emoji');
 });
 test('suggested file names', () => {
-  assert.equal(suggestName(''), '未命名.txt');
+  assert.equal(suggestName(''), 'Untitled.txt');
+  inLang('zh-TW', () => assert.equal(suggestName(''), '未命名.txt'));
   assert.equal(suggestName('a/b: c?'), 'a b c.txt');
   assert.equal(suggestName('notes...'), 'notes.txt');
   assert.equal(suggestName('x'.repeat(60)), 'x'.repeat(40) + '.txt');
@@ -161,11 +191,16 @@ test('line count and line starts', () => {
 });
 
 const timeStamp = get('timeStamp'), logEntry = get('logEntry');
-test('F5 time and date as a Taiwanese Windows writes them', () => {
+test('F5 time and date as an American Windows writes them', () => {
+  assert.equal(timeStamp(new Date(2026, 11, 4, 15, 5)), '3:05 PM 12/4/2026');
+  assert.equal(timeStamp(new Date(2026, 0, 9, 0, 30)), '12:30 AM 1/9/2026');
+  assert.equal(timeStamp(new Date(2026, 0, 9, 12, 0)), '12:00 PM 1/9/2026');
+});
+test('F5 time and date as a Taiwanese Windows writes them', () => inLang('zh-TW', () => {
   assert.equal(timeStamp(new Date(2026, 11, 4, 15, 5)), '下午 03:05 2026/12/4');
   assert.equal(timeStamp(new Date(2026, 0, 9, 0, 30)), '上午 12:30 2026/1/9');
   assert.equal(timeStamp(new Date(2026, 0, 9, 12, 0)), '下午 12:00 2026/1/9');
-});
+}));
 test('.LOG files get the time added', () => {
   assert.equal(logEntry('.LOG\nfirst', 'T'), '\nT\n');
   assert.equal(logEntry('.LOG\n', 'T'), 'T\n');
@@ -200,6 +235,11 @@ test('which keys can be shortcuts', () => {
     assert.ok(keyProblem(k), k);
   }
   for (const keys of Object.values(DEFAULT_KEYS)) for (const k of keys) assert.equal(keyProblem(k), '', `default ${k}`);
+  assert.equal(keyProblem('Ctrl+Z'), 'Reserved for Undo');
+  inLang('zh-TW', () => assert.equal(keyProblem('Ctrl+Z'), '固定用來復原'));
+});
+test('every command with keys has a name', () => {
+  for (const id of [...Object.keys(DEFAULT_KEYS), ...Object.values(get('FIXED_KEYS'))]) assert.ok(WORDS.en.cmd[id], id);
 });
 test('key labels', () => {
   assert.equal(keyLabel('Ctrl+Plus'), 'Ctrl++');
@@ -246,10 +286,12 @@ test('a missing or damaged state starts fresh', () => {
 test('odd settings fall back one by one', () => {
   const st = loadState(JSON.stringify({ settings: {
     theme: 'pink', font: '  ', size: 500, zoom: 333, tabSize: 3, newEnc: 'latin1', newEol: 'lf', wrap: 'yes', restore: false,
-    keys: { saveAs: ['F11', 'Q'], bogus: ['F9'] },
+    keys: { saveAs: ['F11', 'Q'], bogus: ['F9'] }, lang: 'constructor',
   } }));
   same(st.settings.keys, { saveAs: ['F11'] });
   assert.equal(st.settings.theme, 'system');
+  assert.equal(st.settings.lang, 'auto');
+  assert.equal(loadState(JSON.stringify({ settings: { lang: 'zh-TW' } })).settings.lang, 'zh-TW');
   assert.equal(st.settings.font, 'Consolas');
   assert.equal(st.settings.size, 72);
   assert.equal(st.settings.zoom, 330);

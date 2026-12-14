@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>記事本</title>
+<title>Notepad</title>
 <style>
   /* --chrome must match kDarkChrome / kLightChrome in main.cpp: the window shows it before the page. */
   :root {
@@ -307,15 +307,15 @@
 <div id="app">
   <header id="tabbar">
     <div id="tabs" role="tablist"></div>
-    <button id="new-tab" class="icon-btn" tabindex="-1" data-tip="新增索引標籤" data-cmd="newTab"><i class="ico">&#xE710;</i></button>
+    <button id="new-tab" class="icon-btn" tabindex="-1" data-cmd="newTab"><i class="ico">&#xE710;</i></button>
   </header>
   <nav id="menubar">
-    <button class="menu-btn" data-menu="file" tabindex="-1">檔案</button>
-    <button class="menu-btn" data-menu="edit" tabindex="-1">編輯</button>
-    <button class="menu-btn" data-menu="view" tabindex="-1">檢視</button>
+    <button class="menu-btn" data-menu="file" tabindex="-1" data-t="menuFile"></button>
+    <button class="menu-btn" data-menu="edit" tabindex="-1" data-t="menuEdit"></button>
+    <button class="menu-btn" data-menu="view" tabindex="-1" data-t="menuView"></button>
     <span class="grow"></span>
-    <button id="preview-btn" class="icon-btn" tabindex="-1" data-tip="Markdown 預覽" data-cmd="mdPreview" hidden><i class="ico">&#xE8A1;</i></button>
-    <button id="settings-btn" class="icon-btn" tabindex="-1" title="設定"><i class="ico">&#xE713;</i></button>
+    <button id="preview-btn" class="icon-btn" tabindex="-1" data-cmd="mdPreview" hidden><i class="ico">&#xE8A1;</i></button>
+    <button id="settings-btn" class="icon-btn" tabindex="-1" data-tip="settingsTitle"><i class="ico">&#xE713;</i></button>
   </nav>
   <div id="notice" hidden><span class="text"></span><span class="actions"></span></div>
   <div id="work">
@@ -324,24 +324,24 @@
     <div id="mirror" aria-hidden="true"></div>
     <div id="backdrop" aria-hidden="true" hidden></div>
     <div id="find" role="search" hidden>
-      <button id="find-mode" class="icon-btn small" tabindex="-1" data-tip="切換取代" data-cmd="replace"><i class="ico">&#xE76C;</i></button>
+      <button id="find-mode" class="icon-btn small" tabindex="-1" data-tip="toggleReplace" data-cmd="replace"><i class="ico">&#xE76C;</i></button>
       <div class="find-rows">
         <div class="find-row">
           <div class="find-field" id="find-field">
-            <input id="find-input" type="text" placeholder="尋找" spellcheck="false" autocomplete="off">
+            <input id="find-input" type="text" data-ph="findPh" spellcheck="false" autocomplete="off">
             <span id="find-count"></span>
-            <button class="opt" id="opt-case" tabindex="-1" title="大小寫須相符" aria-pressed="false">Aa</button>
-            <button class="opt" id="opt-word" tabindex="-1" title="全字拼寫須相符" aria-pressed="false"><u>ab</u></button>
-            <button class="opt" id="opt-regex" tabindex="-1" title="使用規則運算式" aria-pressed="false">.*</button>
+            <button class="opt" id="opt-case" tabindex="-1" data-tip="matchCase" aria-pressed="false">Aa</button>
+            <button class="opt" id="opt-word" tabindex="-1" data-tip="wholeWord" aria-pressed="false"><u>ab</u></button>
+            <button class="opt" id="opt-regex" tabindex="-1" data-tip="useRegex" aria-pressed="false">.*</button>
           </div>
-          <button id="find-prev" class="icon-btn small" tabindex="-1" data-tip="上一個" data-cmd="findPrev"><i class="ico">&#xE74A;</i></button>
-          <button id="find-next" class="icon-btn small" tabindex="-1" data-tip="下一個" data-cmd="findNext"><i class="ico">&#xE74B;</i></button>
-          <button id="find-close" class="icon-btn small" tabindex="-1" title="關閉 (Esc)"><i class="ico">&#xE711;</i></button>
+          <button id="find-prev" class="icon-btn small" tabindex="-1" data-tip="prevMatch" data-cmd="findPrev"><i class="ico">&#xE74A;</i></button>
+          <button id="find-next" class="icon-btn small" tabindex="-1" data-tip="nextMatch" data-cmd="findNext"><i class="ico">&#xE74B;</i></button>
+          <button id="find-close" class="icon-btn small" tabindex="-1" data-tip="closeEsc"><i class="ico">&#xE711;</i></button>
         </div>
         <div class="find-row" id="replace-row" hidden>
-          <div class="find-field"><input id="replace-input" type="text" placeholder="取代為" spellcheck="false" autocomplete="off"></div>
-          <button id="replace-one" class="btn small" tabindex="-1">取代</button>
-          <button id="replace-all" class="btn small" tabindex="-1">全部取代</button>
+          <div class="find-field"><input id="replace-input" type="text" data-ph="replacePh" spellcheck="false" autocomplete="off"></div>
+          <button id="replace-one" class="btn small" tabindex="-1" data-t="replaceOne"></button>
+          <button id="replace-all" class="btn small" tabindex="-1" data-t="replaceAll"></button>
         </div>
       </div>
     </div>
@@ -352,9 +352,9 @@
     <span id="st-pos" class="st"></span>
     <span id="st-count" class="st sep"></span>
     <span class="grow"></span>
-    <button id="st-zoom" class="st st-btn sep" tabindex="-1" title="縮放（按一下還原為 100%）"></button>
-    <button id="st-eol" class="st st-btn sep" tabindex="-1" title="換行字元"></button>
-    <button id="st-enc" class="st st-btn sep" tabindex="-1" title="編碼"></button>
+    <button id="st-zoom" class="st st-btn sep" tabindex="-1" data-tip="zoomTip"></button>
+    <button id="st-eol" class="st st-btn sep" tabindex="-1" data-tip="eol"></button>
+    <button id="st-enc" class="st st-btn sep" tabindex="-1" data-tip="encoding"></button>
   </footer>
 </div>
 <div id="popups"></div>
@@ -367,28 +367,195 @@
 // tests/core.test.js cuts out the code between this line and the "page" one below: keep both lines.
 
 const EOLS = { crlf: 'Windows (CRLF)', lf: 'Unix (LF)', cr: 'Macintosh (CR)' };
-const CODEPAGES = {
-  950: '繁體中文 (Big5)', 936: '簡體中文 (GBK)', 54936: '簡體中文 (GB18030)', 932: '日文 (Shift-JIS)',
-  949: '韓文', 1252: '西歐語系 (Windows-1252)',
-};
+const CODEPAGES = [950, 936, 54936, 932, 949, 1252];  // offered to reopen a file as; WORDS names them
 const ENC_RE = /^(utf8|utf8bom|utf16le|utf16be|cp\d{1,5})$/;
 const DEFAULTS = {
-  theme: 'system', font: 'Consolas', size: 11, bold: false, italic: false, wrap: true, statusBar: true, lineNumbers: false,
-  zoom: 100, tabSize: 4, spellcheck: false, restore: true, newEnc: 'utf8', newEol: 'crlf', keys: {},
+  theme: 'system', lang: 'auto', font: 'Consolas', size: 11, bold: false, italic: false, wrap: true, statusBar: true,
+  lineNumbers: false, zoom: 100, tabSize: 4, spellcheck: false, restore: true, newEnc: 'utf8', newEol: 'crlf', keys: {},
 };
 const ZOOM_MIN = 10, ZOOM_MAX = 500;
+
+// ---- words: everything the page says, in each language it speaks ----
+// settings.lang picks one; 'auto' takes the one main.cpp picks from Windows' preferred languages.
+// Every language has every key (tests/core.test.js checks). A function takes what goes in the words.
+const LANGS = { en: 'English', 'zh-TW': '繁體中文' };  // each in its own language
+const WORDS = {
+  en: {
+    appName: 'Notepad', untitled: 'Untitled', notSaved: 'Not saved yet', image: 'Image',
+    menuFile: 'File', menuEdit: 'Edit', menuView: 'View',
+    ok: 'OK', cancel: 'Cancel', dontSave: "Don't save", close: 'Close', closeEsc: 'Close (Esc)',
+    cmd: {
+      newTab: 'New tab', open: 'Open…', save: 'Save', saveAs: 'Save as…', saveAll: 'Save all', reload: 'Reload',
+      print: 'Print…', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', exit: 'Exit',
+      undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', del: 'Delete',
+      find: 'Find…', findNext: 'Find next', findPrev: 'Find previous', replace: 'Replace…', gotoLine: 'Go to…',
+      selectAll: 'Select all', timeDate: 'Time/Date', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+      zoomReset: 'Restore default zoom', statusBar: 'Status bar', wrap: 'Word wrap', lineNumbers: 'Line numbers',
+      mdPreview: 'Markdown preview', font: 'Font…', settings: 'Settings…', nextTab: 'Next tab', prevTab: 'Previous tab',
+    },
+    // tabs and menus
+    closeOthers: 'Close other tabs', closeRight: 'Close tabs to the right', copyPath: 'Copy file path',
+    openLocation: 'Open file location', recent: 'Recent files', recentNone: '(None)', clearList: 'Clear list',
+    zoom: 'Zoom', theme: 'Theme', themes: { system: 'Use system setting', light: 'Light', dark: 'Dark' },
+    saveWith: 'Save with', reopenWith: 'Reopen with encoding',
+    // encodings and the status bar
+    utf8bom: 'UTF-8 with BOM', codePage: cp => `Code page ${cp}`, ansiOf: name => `ANSI: ${name}`,
+    codepages: {
+      950: 'Traditional Chinese (Big5)', 936: 'Simplified Chinese (GBK)', 54936: 'Simplified Chinese (GB18030)',
+      932: 'Japanese (Shift-JIS)', 949: 'Korean', 1252: 'Western European (Windows-1252)',
+    },
+    encoding: 'Encoding', eol: 'Line endings', zoomTip: 'Zoom (click to reset to 100%)',
+    lineCol: (line, col) => `Ln ${line}, Col ${col}`,
+    chars: (s, n) => n === 1 ? '1 character' : `${s} characters`,
+    selected: (s, total) => `${s} of ${total} characters`,
+    // F5: as an American Windows writes it, "3:25 PM 12/4/2026"
+    timeStamp: (h, mm, am, y, mo, d) => `${h}:${mm} ${am ? 'AM' : 'PM'} ${mo}/${d}/${y}`,
+    // find and replace
+    findPh: 'Find', replacePh: 'Replace with', matchCase: 'Match case', wholeWord: 'Match whole word',
+    useRegex: 'Use regular expressions', prevMatch: 'Previous match', nextMatch: 'Next match',
+    toggleReplace: 'Toggle replace', replaceOne: 'Replace', replaceAll: 'Replace all',
+    findBad: 'Invalid', noResults: 'No results', matchCount: (s, n) => n === 1 ? '1 match' : `${s} matches`,
+    notFound: q => `Couldn't find "${q}"`,
+    replaced: (s, n) => n === 1 ? 'Replaced 1 occurrence.' : `Replaced ${s} occurrences.`,
+    // questions
+    askSave: name => `Do you want to save changes to "${name}"?`,
+    lossyTitle: "Some characters can't be saved",
+    lossyText: (name, enc) => `Some characters in "${name}" can't be saved in ${enc}; they would become "?".`,
+    saveUtf8: 'Save as UTF-8', saveAnyway: 'Save anyway',
+    saveFailedTitle: "Couldn't save", saveFailed: (name, err) => `"${name}" couldn't be saved: ${err}`,
+    reloadAsk: name => `Reloading "${name}" discards its unsaved changes.`,
+    gotoTitle: 'Go to line', gotoLabel: total => `Line number (1 to ${total})`, gotoButton: 'Go to',
+    gotoBad: total => `Enter a whole number from 1 to ${total}.`,
+    // notes
+    cantOpen: (name, err) => `Couldn't open "${name}": ${err}`,
+    cantRead: (name, err) => `Couldn't read "${name}": ${err}`,
+    goneClosed: name => `Couldn't find "${name}", so its tab was closed.`,
+    goneRecent: name => `Couldn't find "${name}", so it was removed from recent files.`,
+    missingPath: path => `Couldn't find "${path}".`,
+    mixedEol: (name, eol) => `"${name}" mixes line endings; saving makes them all ${eol}.`,
+    reloaded: name => `"${name}" was changed by another program and has been reloaded.`,
+    changedElsewhere: name => `"${name}" was changed by another program.`, keepMine: 'Keep my version',
+    goneNotice: name => `"${name}" was deleted or moved. This text isn't saved anywhere now.`,
+    previewTooBig: s => `The text is over ${s} characters, too long to preview.`,
+    linkUnsaved: "This tab isn't saved as a file yet, so links to other files have nowhere to start from.",
+    // settings
+    settingsTitle: 'Settings', appearance: 'Appearance', language: 'Language',
+    langAuto: name => `Use system setting (${name})`,
+    fontSection: 'Font', fontFamily: 'Family', fontStyle: 'Style', fontSize: 'Size',
+    styles: ['Regular', 'Bold', 'Italic', 'Bold italic'],
+    editing: 'Editing', wrapDesc: "Long lines wrap at the window's edge. The file itself doesn't change.",
+    linesDesc: 'Shows the number of each line on its left. A wrapped line is numbered on its first row only.',
+    spell: 'Spell check', spellDesc: 'Underlines misspelled English words in red. Right-click one for suggestions.',
+    tabWidth: 'Tab width', newDocs: 'New documents', startup: 'Startup', restore: 'Continue where I left off',
+    restoreDesc: 'No need to save when closing: the open tabs and their unsaved text come back next time. ' +
+      'With this off, closing asks about each tab with unsaved changes.',
+    shortcuts: 'Keyboard shortcuts', resetAll: 'Reset all', done: 'Done',
+    keysNote: 'Press + and then the keys you want. Undo, redo, cut, copy, paste, select all, Ctrl+1–9 (switch tabs) ' +
+      'and Alt+F/E/V (open menus) are fixed. Keys an input method or another program (such as graphics card ' +
+      'software) takes first never get here: pressing them does nothing, so pick others.',
+    removeKey: 'Remove', addKey: 'Add shortcut', resetKey: 'Reset to default', pressKeys: 'Press keys…',
+    keyBad: (k, why) => `${k}: ${why}. Try another, or press Esc to cancel.`,
+    keyTaken: (k, cmd) => `${k} is the shortcut for "${cmd}".`, useHere: 'Use it here',
+    keyUnknown: 'Unrecognized key', keyCloses: 'Reserved for closing the window',
+    keyNeedsMod: 'Needs Ctrl or Alt (except F1–F24), or it would get in the way of typing',
+    keyFixed: cmd => `Reserved for ${cmd}`, keyTabs: 'Reserved for switching tabs', keyMenus: 'Reserved for opening menus',
+    keyIme: 'Input methods use it to switch languages', keyEditing: 'Needed for editing text and in dialogs',
+  },
+  'zh-TW': {
+    appName: '記事本', untitled: '未命名', notSaved: '尚未儲存', image: '圖片',
+    menuFile: '檔案', menuEdit: '編輯', menuView: '檢視',
+    ok: '確定', cancel: '取消', dontSave: '不要儲存', close: '關閉', closeEsc: '關閉 (Esc)',
+    cmd: {
+      newTab: '新增索引標籤', open: '開啟…', save: '儲存', saveAs: '另存新檔…', saveAll: '全部儲存', reload: '重新載入',
+      print: '列印…', closeTab: '關閉索引標籤', reopenTab: '重新開啟關閉的索引標籤', exit: '結束',
+      undo: '復原', redo: '取消復原', cut: '剪下', copy: '複製', paste: '貼上', del: '刪除',
+      find: '尋找…', findNext: '尋找下一個', findPrev: '尋找上一個', replace: '取代…', gotoLine: '移至…',
+      selectAll: '全選', timeDate: '時間/日期', zoomIn: '放大', zoomOut: '縮小',
+      zoomReset: '還原預設縮放', statusBar: '狀態列', wrap: '自動換行', lineNumbers: '行號',
+      mdPreview: 'Markdown 預覽', font: '字型…', settings: '設定…', nextTab: '下一個索引標籤', prevTab: '上一個索引標籤',
+    },
+    closeOthers: '關閉其他索引標籤', closeRight: '關閉右側的索引標籤', copyPath: '複製檔案路徑',
+    openLocation: '開啟檔案位置', recent: '最近開啟的檔案', recentNone: '（沒有）', clearList: '清除清單',
+    zoom: '縮放', theme: '主題', themes: { system: '跟隨系統', light: '淺色', dark: '深色' },
+    saveWith: '儲存時使用', reopenWith: '以其他編碼重新開啟',
+    utf8bom: '含 BOM 的 UTF-8', codePage: cp => `字碼頁 ${cp}`, ansiOf: name => `ANSI：${name}`,
+    codepages: {
+      950: '繁體中文 (Big5)', 936: '簡體中文 (GBK)', 54936: '簡體中文 (GB18030)',
+      932: '日文 (Shift-JIS)', 949: '韓文', 1252: '西歐語系 (Windows-1252)',
+    },
+    encoding: '編碼', eol: '換行字元', zoomTip: '縮放（按一下還原為 100%）',
+    lineCol: (line, col) => `第 ${line} 行，第 ${col} 欄`,
+    chars: s => `${s} 個字元`,
+    selected: (s, total) => `已選取 ${s} 個字元，共 ${total} 個`,
+    // F5: as a Taiwanese Windows writes it, "下午 03:25 2026/12/4"
+    timeStamp: (h, mm, am, y, mo, d) => `${am ? '上午' : '下午'} ${String(h).padStart(2, '0')}:${mm} ${y}/${mo}/${d}`,
+    findPh: '尋找', replacePh: '取代為', matchCase: '大小寫須相符', wholeWord: '全字拼寫須相符',
+    useRegex: '使用規則運算式', prevMatch: '上一個', nextMatch: '下一個',
+    toggleReplace: '切換取代', replaceOne: '取代', replaceAll: '全部取代',
+    findBad: '有誤', noResults: '無結果', matchCount: s => `${s} 個`,
+    notFound: q => `找不到「${q}」`,
+    replaced: s => `已取代 ${s} 處。`,
+    askSave: name => `要儲存「${name}」的變更嗎？`,
+    lossyTitle: '有些字元無法儲存',
+    lossyText: (name, enc) => `「${name}」裡有些字元無法用 ${enc} 儲存，會變成「?」。`,
+    saveUtf8: '改用 UTF-8 儲存', saveAnyway: '仍要儲存',
+    saveFailedTitle: '無法儲存', saveFailed: (name, err) => `「${name}」無法儲存：${err}`,
+    reloadAsk: name => `重新載入「${name}」會放棄還沒儲存的變更。`,
+    gotoTitle: '移至行', gotoLabel: total => `行號（共 ${total} 行）`, gotoButton: '移至',
+    gotoBad: total => `請輸入 1 到 ${total} 之間的整數。`,
+    cantOpen: (name, err) => `無法開啟「${name}」：${err}`,
+    cantRead: (name, err) => `無法讀取「${name}」：${err}`,
+    goneClosed: name => `找不到「${name}」，已關閉它的索引標籤。`,
+    goneRecent: name => `找不到「${name}」，已從最近開啟的檔案移除。`,
+    missingPath: path => `找不到「${path}」。`,
+    mixedEol: (name, eol) => `「${name}」混用了不同的換行字元，儲存時會統一成 ${eol}。`,
+    reloaded: name => `「${name}」已在其他程式中變更，已重新載入。`,
+    changedElsewhere: name => `「${name}」已在其他程式中變更。`, keepMine: '保留我的版本',
+    goneNotice: name => `「${name}」已被刪除或移動，目前的內容還沒存到任何地方。`,
+    previewTooBig: s => `內容超過 ${s} 個字元，不顯示預覽。`,
+    linkUnsaved: '這個索引標籤還沒存成檔案，相對路徑的連結無從找起。',
+    settingsTitle: '設定', appearance: '外觀', language: '語言 (Language)',
+    langAuto: name => `跟隨系統（${name}）`,
+    fontSection: '字型', fontFamily: '字型', fontStyle: '樣式', fontSize: '大小',
+    styles: ['一般', '粗體', '斜體', '粗斜體'],
+    editing: '編輯', wrapDesc: '太長的行在視窗邊緣折到下一行顯示，檔案本身不會改變。',
+    linesDesc: '在每一行左邊顯示行號；折行顯示的行只在第一列標號。',
+    spell: '拼字檢查', spellDesc: '在拼錯的英文字下面畫紅線，右鍵可以選建議的拼法。',
+    tabWidth: 'Tab 寬度', newDocs: '新文件', startup: '啟動', restore: '繼續上次的工作階段',
+    restoreDesc: '關閉時不必存檔：開著的索引標籤和還沒儲存的內容，下次開啟都會還原。關掉這個選項，關閉時會一一詢問要不要儲存。',
+    shortcuts: '快捷鍵', resetAll: '全部還原預設', done: '完成',
+    keysNote: '按 + 再按下想要的組合鍵。復原、取消復原、剪下、複製、貼上、全選、Ctrl+1–9（切換索引標籤）和 Alt+F／E／V' +
+      '（開啟選單）固定不變。被輸入法或其他程式（例如顯示卡軟體）先攔走的組合鍵，這裡收不到，按了不會有反應，請換一組。',
+    removeKey: '移除', addKey: '新增組合鍵', resetKey: '還原預設', pressKeys: '按下組合鍵…',
+    keyBad: (k, why) => `${k}：${why}。請換一組，或按 Esc 取消。`,
+    keyTaken: (k, cmd) => `${k} 目前是「${cmd}」的快捷鍵。`, useHere: '改用在這裡',
+    keyUnknown: '無法辨識的按鍵', keyCloses: '固定用來關閉視窗',
+    keyNeedsMod: '要搭配 Ctrl 或 Alt（F1–F24 除外），不然會擋住打字',
+    keyFixed: cmd => `固定用來${cmd}`, keyTabs: '固定用來切換索引標籤', keyMenus: '固定用來開啟選單',
+    keyIme: '輸入法用來切換中英文', keyEditing: '編輯文字或對話框要用的按鍵',
+  },
+};
+
+let uiLang = 'en';
+function setLanguage(l) { uiLang = Object.hasOwn(WORDS, l) ? l : 'en'; }
+// The words for `key` in the UI language, with `args` put in.
+function tr(key, ...args) {
+  const w = WORDS[uiLang][key];
+  return typeof w === 'function' ? w(...args) : w;
+}
+function cmdLabel(id) { return WORDS[uiLang].cmd[id]; }
 
 // How an encoding id (textio.h's) reads in the status bar. The ANSI code page (acp) is "ANSI".
 function encodingLabel(enc, acp) {
   switch (enc) {
     case 'utf8': return 'UTF-8';
-    case 'utf8bom': return '含 BOM 的 UTF-8';
+    case 'utf8bom': return tr('utf8bom');
     case 'utf16le': return 'UTF-16 LE';
     case 'utf16be': return 'UTF-16 BE';
   }
   const cp = Number(String(enc).slice(2));
   if (cp === acp) return 'ANSI';
-  return CODEPAGES[cp] || '字碼頁 ' + cp;
+  return tr('codepages')[cp] || tr('codePage', cp);
 }
 
 // What a file can be saved in: [id, label]. The tab's own encoding is added when it isn't one of them.
@@ -401,9 +568,10 @@ function saveEncodings(acp, current) {
 
 // What a file can be read again as: the above plus a few common code pages.
 function reopenEncodings(acp) {
+  const names = tr('codepages');
   const list = saveEncodings(acp, '').map(([id, label]) =>
-    [id, id === 'cp' + acp && CODEPAGES[acp] ? 'ANSI：' + CODEPAGES[acp] : label]);
-  for (const cp of [950, 936, 54936, 932, 949, 1252]) if (cp !== acp) list.push(['cp' + cp, CODEPAGES[cp]]);
+    [id, id === 'cp' + acp && names[acp] ? tr('ansiOf', names[acp]) : label]);
+  for (const cp of CODEPAGES) if (cp !== acp) list.push(['cp' + cp, names[cp]]);
   return list;
 }
 
@@ -432,13 +600,13 @@ function firstLine(text, max) {
 }
 
 // An untitled tab is named after its first line, like a note.
-function untitledName(text) { return firstLine(text, 32) || '未命名'; }
+function untitledName(text) { return firstLine(text, 32) || tr('untitled'); }
 
 // The file name offered when an untitled tab is first saved.
 function suggestName(text) {
   const name = firstLine(text, 40).replace(/…$/, '')
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
-  return (name || '未命名') + '.txt';
+  return (name || tr('untitled')) + '.txt';
 }
 
 // ---- search ----
@@ -453,7 +621,7 @@ function buildSearch(query, opt) {
   if (!query) return null;
   let src = opt.regex ? query : escapeRegExp(query);
   if (opt.word) src = '(?<![A-Za-z0-9_])(?:' + src + ')(?![A-Za-z0-9_])';
-  try { return new RegExp(src, 'gm' + (opt.case ? '' : 'i')); } catch { return { error: '規則運算式有誤' }; }
+  try { return new RegExp(src, 'gm' + (opt.case ? '' : 'i')); } catch (e) { return { error: e.message }; }
 }
 
 // The first non-empty match starting in [from, until), or null.
@@ -578,11 +746,11 @@ function mapScroll(points, x) {
   return x1 === x0 ? y0 : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
 }
 
-// Notepad's F5: the time, then the date, as a Taiwanese Windows writes them ("下午 03:25 2026/12/4").
+// Notepad's F5: the time, then the date, as Windows writes them in the UI language (WORDS).
 function timeStamp(d) {
-  const h = d.getHours(), pad = n => String(n).padStart(2, '0');
-  return `${h < 12 ? '上午' : '下午'} ${pad(h % 12 || 12)}:${pad(d.getMinutes())} ` +
-         `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+  const h = d.getHours();
+  return tr('timeStamp', h % 12 || 12, String(d.getMinutes()).padStart(2, '0'), h < 12,
+            d.getFullYear(), d.getMonth() + 1, d.getDate());
 }
 
 // Notepad's .LOG: a file that starts with ".LOG" gets the time added at its end each time it opens.
@@ -606,7 +774,7 @@ function shortcutOf(e) {
   return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
 }
 
-// The shortcuts 設定 › 快捷鍵 can change: command id → its keys, spelled as shortcutOf spells them.
+// The shortcuts Settings › Keyboard shortcuts can change: command id → its keys, spelled as shortcutOf spells them.
 // settings.keys holds only the commands whose keys were changed, with all their keys.
 const DEFAULT_KEYS = {
   newTab: ['Ctrl+N', 'Ctrl+T'], open: ['Ctrl+O'], save: ['Ctrl+S'], saveAs: ['Ctrl+Shift+S', 'F12'],
@@ -618,28 +786,28 @@ const DEFAULT_KEYS = {
 };
 const MAX_KEYS = 4;  // per command
 const SHORTCUT_RE = /^(Ctrl\+)?(Alt\+)?(Shift\+)?([^+\s]+)$/;
-// Keys that stay as they are: the text box's own, tab switching by number, the menus.
+// Keys that stay as they are: the text box's own (key → its command), tab switching by number, the menus.
 const FIXED_KEYS = {
-  'Ctrl+Z': '復原', 'Ctrl+Y': '取消復原', 'Ctrl+Shift+Z': '取消復原', 'Ctrl+X': '剪下', 'Ctrl+C': '複製',
-  'Ctrl+V': '貼上', 'Ctrl+Shift+V': '貼上', 'Ctrl+A': '全選',
+  'Ctrl+Z': 'undo', 'Ctrl+Y': 'redo', 'Ctrl+Shift+Z': 'redo', 'Ctrl+X': 'cut', 'Ctrl+C': 'copy',
+  'Ctrl+V': 'paste', 'Ctrl+Shift+V': 'paste', 'Ctrl+A': 'selectAll',
 };
 
 // Why a key can't be a shortcut, or '' when it can.
 function keyProblem(k) {
   const m = SHORTCUT_RE.exec(k);
-  if (!m) return '無法辨識的按鍵';
+  if (!m) return tr('keyUnknown');
   const [, ctrl, alt, , key] = m;
-  if (/^F([1-9]|1\d|2[0-4])$/.test(key)) return k === 'Alt+F4' ? '固定用來關閉視窗' : '';
-  if (!ctrl && !alt) return '要搭配 Ctrl 或 Alt（F1–F24 除外），不然會擋住打字';
-  if (FIXED_KEYS[k]) return `固定用來${FIXED_KEYS[k]}`;
-  if (ctrl && !alt && /^[1-9]$/.test(key) && k.length === 6) return '固定用來切換索引標籤';
-  if (!ctrl && alt && /^[FEV]$/.test(key)) return '固定用來開啟選單';
-  if (ctrl && !alt && key === 'Space' && k.length === 10) return '輸入法用來切換中英文';
-  if (/^(Arrow\w+|Home|End|Backspace|Delete|Insert|Enter|Escape|Space)$/.test(key)) return '編輯文字或對話框要用的按鍵';
+  if (/^F([1-9]|1\d|2[0-4])$/.test(key)) return k === 'Alt+F4' ? tr('keyCloses') : '';
+  if (!ctrl && !alt) return tr('keyNeedsMod');
+  if (FIXED_KEYS[k]) return tr('keyFixed', cmdLabel(FIXED_KEYS[k]));
+  if (ctrl && !alt && /^[1-9]$/.test(key) && k.length === 6) return tr('keyTabs');
+  if (!ctrl && alt && /^[FEV]$/.test(key)) return tr('keyMenus');
+  if (ctrl && !alt && key === 'Space' && k.length === 10) return tr('keyIme');
+  if (/^(Arrow\w+|Home|End|Backspace|Delete|Insert|Enter|Escape|Space)$/.test(key)) return tr('keyEditing');
   return '';
 }
 
-// How a key reads in menus and 設定: "Ctrl++", "Ctrl+PgDn".
+// How a key reads in menus and settings: "Ctrl++", "Ctrl+PgDn".
 function keyLabel(k) {
   return k.replace(/Plus$/, '+').replace(/Minus$/, '-').replace(/PageDown$/, 'PgDn').replace(/PageUp$/, 'PgUp');
 }
@@ -686,6 +854,7 @@ function loadState(raw) {
   const settings = { ...DEFAULTS };
   for (const k of Object.keys(DEFAULTS)) if (typeof src[k] === typeof DEFAULTS[k]) settings[k] = src[k];
   if (!['system', 'light', 'dark'].includes(settings.theme)) settings.theme = DEFAULTS.theme;
+  if (settings.lang !== 'auto' && !Object.hasOwn(WORDS, settings.lang)) settings.lang = DEFAULTS.lang;
   if (!settings.font.trim()) settings.font = DEFAULTS.font;
   settings.size = Number.isFinite(settings.size) ? clamp(Math.round(settings.size), 6, 72) : DEFAULTS.size;
   settings.zoom = Number.isFinite(settings.zoom) ? clamp(Math.round(settings.zoom / 10) * 10, ZOOM_MIN, ZOOM_MAX) : 100;
@@ -995,12 +1164,11 @@ function mdAnchor(href, title, inner) {
 // An image shows only when it is in the text itself (data:): the app reads no other files and doesn't go online.
 function mdImage(l) {
   if (/^data:image\/(png|jpe?g|gif|webp|bmp);/i.test(l.href)) return `<img src="${escHtml(l.href)}" alt="${escHtml(l.text)}">`;
-  return `<span class="md-img" title="${escHtml(l.href)}"><i class="ico">&#xE8B9;</i> ${escHtml(l.text || baseName(l.href) || '圖片')}</span>`;
+  return `<span class="md-img" title="${escHtml(l.href)}"><i class="ico">&#xE8B9;</i> ${escHtml(l.text || baseName(l.href) || tr('image'))}</span>`;
 }
 
 // ---------- page ----------
 
-const APP_NAME = '記事本';  // also <title>, main.cpp kAppName and res/app.rc
 const $ = id => document.getElementById(id);
 const app = $('app'), tabsEl = $('tabs'), editors = $('editors'), backdrop = $('backdrop'), findBox = $('find');
 const findInput = $('find-input'), replaceInput = $('replace-input'), findField = $('find-field'), findCount = $('find-count');
@@ -1008,7 +1176,7 @@ const BIG = 4e6;          // past this many characters a tab keeps no copy of it
 const MARK_TEXT = 3e6;    // past this many characters search matches aren't drawn
 const MARK_MAX = 20000;   // nor more than this many
 
-const S = { settings: { ...DEFAULTS }, recent: [], acp: 950, version: '' };
+const S = { settings: { ...DEFAULTS }, recent: [], acp: 950, winLang: 'en', version: '' };
 const tabs = [];
 let active = null, nextId = 1;
 
@@ -1046,7 +1214,7 @@ if (wv) wv.addEventListener('message', e => onHost(e.data));
 // Opened in a browser (to look at the page): a stand-in for main.cpp.
 function fakeHost([verb, req]) {
   const answer = d => setTimeout(() => onHost(d));
-  if (verb === 'ready') answer({ type: 'init', version: 'dev', acp: 950, state: '', buffers: {}, files: [], newTab: false });
+  if (verb === 'ready') answer({ type: 'init', version: 'dev', acp: 950, winLang: 'en', state: '', buffers: {}, files: [], newTab: false });
   else if (verb === 'fonts') answer({ re: req, fonts: ['Cascadia Mono', 'Consolas', 'Courier New', 'Microsoft JhengHei', 'Segoe UI'] });
   else if (verb === 'paste') answer({ re: req, text: '' });
   else if (verb === 'stat') answer({ re: req, stamps: [] });
@@ -1250,8 +1418,8 @@ function reopenTab() {
 async function confirmDiscard(t) {
   activate(t);
   const choice = await ask({
-    title: APP_NAME, text: `要儲存「${tabName(t)}」的變更嗎？`,
-    buttons: [['save', '儲存', true], ['discard', '不要儲存'], ['cancel', '取消']],
+    title: tr('appName'), text: tr('askSave', tabName(t)),
+    buttons: [['save', cmdLabel('save'), true], ['discard', tr('dontSave')], ['cancel', tr('cancel')]],
   });
   if (choice === 'save') return save(t);
   return choice === 'discard';
@@ -1263,7 +1431,7 @@ function updateTabEl(t) {
   t.el.classList.toggle('dirty', t.dirty);
   t.el.classList.toggle('loading', t.loading);
   t.el.setAttribute('aria-selected', t === active);
-  t.el.title = t.path || '尚未儲存';
+  t.el.title = t.path || tr('notSaved');
   t.el.firstChild.textContent = tabName(t);
 }
 
@@ -1279,7 +1447,7 @@ function buildTabEl(t) {
   const el = document.createElement('div');
   el.className = 'tab';
   el.setAttribute('role', 'tab');
-  el.innerHTML = '<span class="tab-title"></span><button class="tab-close" tabindex="-1" data-tip="關閉" data-cmd="closeTab"><i class="ico">&#xE711;</i></button>';
+  el.innerHTML = '<span class="tab-title"></span><button class="tab-close" tabindex="-1" data-tip="close" data-cmd="closeTab"><i class="ico">&#xE711;</i></button>';
   keyTip(el.lastChild);
   el.lastChild.addEventListener('click', e => { e.stopPropagation(); closeTab(t); });
   el.addEventListener('pointerdown', e => {
@@ -1326,20 +1494,20 @@ function dragTab(t, down) {
 function tabMenu(t) {
   const i = tabs.indexOf(t);
   return [
-    { label: '關閉索引標籤', key: keyHint('closeTab'), run: () => closeTab(t) },
-    { label: '關閉其他索引標籤', disabled: tabs.length < 2, run: () => closeOthers(t, false) },
-    { label: '關閉右側的索引標籤', disabled: i === tabs.length - 1, run: () => closeOthers(t, true) },
+    { label: cmdLabel('closeTab'), key: keyHint('closeTab'), run: () => closeTab(t) },
+    { label: tr('closeOthers'), disabled: tabs.length < 2, run: () => closeOthers(t, false) },
+    { label: tr('closeRight'), disabled: i === tabs.length - 1, run: () => closeOthers(t, true) },
     item('reopenTab'),
     '-',
-    { label: '複製檔案路徑', disabled: !t.path, run: () => send('copy', t.path) },
-    { label: '開啟檔案位置', disabled: !t.path, run: () => send('reveal', t.path) },
-    { label: '重新載入', disabled: !t.path, run: () => reload(t) },
+    { label: tr('copyPath'), disabled: !t.path, run: () => send('copy', t.path) },
+    { label: tr('openLocation'), disabled: !t.path, run: () => send('reveal', t.path) },
+    { label: cmdLabel('reload'), disabled: !t.path, run: () => reload(t) },
   ];
 }
 
 function updateTitle() {
   const t = active;
-  const title = t ? `${t.dirty ? '*' : ''}${tabName(t)} - ${APP_NAME}` : APP_NAME;
+  const title = t ? `${t.dirty ? '*' : ''}${tabName(t)} - ${tr('appName')}` : tr('appName');
   if (title !== updateTitle.last) send('title', updateTitle.last = title);
 }
 
@@ -1391,7 +1559,7 @@ function quit() {
 }
 
 let closing = false;
-// The window's close button, Alt+F4, 結束: with the session kept, nothing to ask; otherwise ask
+// The window's close button, Alt+F4, Exit: with the session kept, nothing to ask; otherwise ask
 // about each tab with unsaved changes.
 async function requestClose() {
   if (closing) return;
@@ -1410,12 +1578,14 @@ async function requestClose() {
 let ready = false;
 function init(d) {
   S.acp = d.acp;
+  S.winLang = d.winLang;
   S.version = d.version;
   const st = loadState(d.state);
   S.settings = st.settings;
   S.recent = st.recent;
   nextId = st.nextId;
   applyTheme();
+  applyLanguage();
   applySettings();
   document.documentElement.classList.add('ready');
 
@@ -1472,8 +1642,8 @@ async function loadTab(t, enc) {
   t.loading = false;
   t.ta.readOnly = false;
   if (f.text === undefined) {
-    if (f.missing) toast(`找不到「${baseName(t.path)}」，已關閉它的索引標籤。`);
-    else if (f.error) toast(`無法開啟「${baseName(t.path)}」：${f.error}`);
+    if (f.missing) toast(tr('goneClosed', baseName(t.path)));
+    else if (f.error) toast(tr('cantOpen', baseName(t.path), f.error));
     removeTab(t, false);
     return;
   }
@@ -1494,7 +1664,7 @@ async function loadTab(t, enc) {
 // it in a new tab, or goes to the tab that has it. Returns the tab.
 function openFileData(f, show = true) {
   if (f.cancelled) return null;
-  if (f.error) { toast(`無法開啟「${baseName(f.path)}」：${f.error}`); return null; }
+  if (f.error) { toast(tr('cantOpen', baseName(f.path), f.error)); return null; }
   const open = tabs.find(t => samePath(t.path, f.path));
   if (open) { if (show) activate(open); return open; }
   // An untouched empty tab gives way to the file, as Notepad's first window does.
@@ -1503,7 +1673,7 @@ function openFileData(f, show = true) {
   const t = f.missing  // named on the command line but not there yet: saving creates it
     ? makeTab({ path: f.path, at })
     : makeTab({ path: f.path, text: f.text, enc: f.enc, eol: f.eol, stamp: f.stamp, at });
-  if (f.mixed) toast(`「${baseName(f.path)}」混用了不同的換行字元，儲存時會統一成 ${EOLS[t.eol]}。`);
+  if (f.mixed) toast(tr('mixedEol', baseName(f.path), EOLS[t.eol]));
   const log = logEntry(t.ta.value, timeStamp(new Date()));
   if (log) {
     t.ta.value += log;
@@ -1519,16 +1689,16 @@ function openFileData(f, show = true) {
   return t;
 }
 
-// A file from 最近開啟的檔案 (`recent`) or a link in the preview.
+// A file from Recent files (`recent`) or a link in the preview.
 async function openPath(path, recent = true) {
   const open = tabs.find(t => samePath(t.path, path));
   if (open) return activate(open);
   const f = await call('read', path, 'auto');
   if (f.missing) {
-    if (!recent) { toast(`找不到「${path}」。`); return; }
+    if (!recent) { toast(tr('missingPath', path)); return; }
     S.recent = S.recent.filter(p => !samePath(p, path));
     saveState();
-    toast(`找不到「${baseName(path)}」，已從最近開啟的檔案移除。`);
+    toast(tr('goneRecent', baseName(path)));
     return;
   }
   openFileData(f);
@@ -1549,9 +1719,9 @@ async function save(t, as = false) {
     if (r.cancelled) return false;
     if (r.lossy) {
       const c = await ask({
-        title: '有些字元無法儲存',
-        text: `「${baseName(r.path)}」裡有些字元無法用 ${encodingLabel(r.enc, S.acp)} 儲存，會變成「?」。`,
-        buttons: [['utf8', '改用 UTF-8 儲存', true], ['force', '仍要儲存'], ['cancel', '取消']],
+        title: tr('lossyTitle'),
+        text: tr('lossyText', baseName(r.path), encodingLabel(r.enc, S.acp)),
+        buttons: [['utf8', tr('saveUtf8'), true], ['force', tr('saveAnyway')], ['cancel', tr('cancel')]],
       });
       if (c !== 'utf8' && c !== 'force') return false;
       path = r.path;
@@ -1561,8 +1731,8 @@ async function save(t, as = false) {
     }
     if (r.error) {
       const c = await ask({
-        title: '無法儲存', text: `「${baseName(r.path)}」無法儲存：${r.error}`,
-        buttons: [['as', '另存新檔…'], ['ok', '確定', true]],
+        title: tr('saveFailedTitle'), text: tr('saveFailed', baseName(r.path), r.error),
+        buttons: [['as', cmdLabel('saveAs')], ['ok', tr('ok'), true]],
       });
       return c === 'as' ? save(t, true) : false;
     }
@@ -1587,8 +1757,8 @@ async function reload(t, enc = t.enc, ask_ = true) {
   if (!t || !t.path) return;
   if (ask_ && t.dirty) {
     const c = await ask({
-      title: '重新載入', text: `重新載入「${tabName(t)}」會放棄還沒儲存的變更。`,
-      buttons: [['reload', '重新載入', true], ['cancel', '取消']],
+      title: cmdLabel('reload'), text: tr('reloadAsk', tabName(t)),
+      buttons: [['reload', cmdLabel('reload'), true], ['cancel', tr('cancel')]],
     });
     if (c !== 'reload') return;
   }
@@ -1596,7 +1766,7 @@ async function reload(t, enc = t.enc, ask_ = true) {
   if (!tabs.includes(t) || f.cancelled) return;
   if (f.text === undefined) {
     if (f.missing) setNotice(t, 'missing');
-    else toast(`無法讀取「${baseName(t.path)}」：${f.error}`);
+    else toast(tr('cantRead', baseName(t.path), f.error));
     return;
   }
   setText(t, f.text);
@@ -1633,7 +1803,7 @@ async function quietReload(t) {
   if (!tabs.includes(t) || f.text === undefined || t.dirty) return;
   if (f.text !== t.ta.value) {
     setText(t, f.text);
-    toast(`「${baseName(t.path)}」已在其他程式中變更，已重新載入。`);
+    toast(tr('reloaded', baseName(t.path)));
   }
   t.stamp = f.stamp;
   if (f.eol) t.eol = f.eol;
@@ -1659,9 +1829,9 @@ function renderNotice() {
   if (box.hidden) return;
   const name = baseName(t.path);
   const [text, actions] = t.notice === 'changed'
-    ? [`「${name}」已在其他程式中變更。`, [['重新載入', () => reload(t, t.enc, false)],
-       ['保留我的版本', () => { t.stamp = t.newStamp; t.notice = null; renderNotice(); saveState(); }]]]
-    : [`「${name}」已被刪除或移動，目前的內容還沒存到任何地方。`, [['儲存', () => save(t)], ['另存新檔…', () => save(t, true)]]];
+    ? [tr('changedElsewhere', name), [[cmdLabel('reload'), () => reload(t, t.enc, false)],
+       [tr('keepMine'), () => { t.stamp = t.newStamp; t.notice = null; renderNotice(); saveState(); }]]]
+    : [tr('goneNotice', name), [[cmdLabel('save'), () => save(t)], [cmdLabel('saveAs'), () => save(t, true)]]];
   box.querySelector('.text').textContent = text;
   const holder = box.querySelector('.actions');
   holder.textContent = '';
@@ -1709,8 +1879,8 @@ async function gotoLine() {
   const ta = active.ta, total = lineCount(ta.value);
   const now = lineCol(ta.value, ta.selectionStart).line;
   const v = await promptLine({
-    title: '移至行', label: `行號（共 ${total.toLocaleString()} 行）`, value: String(now), button: '移至',
-    check: s => { const n = Number(s.trim()); return Number.isInteger(n) && n >= 1 && n <= total ? '' : `請輸入 1 到 ${total} 之間的整數。`; },
+    title: tr('gotoTitle'), label: tr('gotoLabel', total.toLocaleString()), value: String(now), button: tr('gotoButton'),
+    check: s => { const n = Number(s.trim()); return Number.isInteger(n) && n >= 1 && n <= total ? '' : tr('gotoBad', total); },
   });
   if (v === null) return;
   const p = lineStart(ta.value, Number(v.trim()));
@@ -1758,9 +1928,27 @@ function applySettings() {
   updateKeyTips();
 }
 
+// The page in the UI language: the words in the markup (data-t: its text, data-ph: its placeholder,
+// data-tip: its tooltip) and everything drawn with words. main.cpp is told the setting, for its own.
+function applyLanguage() {
+  setLanguage(S.settings.lang === 'auto' ? S.winLang : S.settings.lang);
+  document.documentElement.lang = uiLang === 'zh-TW' ? 'zh-Hant-TW' : 'en';
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = tr(n.dataset.t);
+  for (const n of document.querySelectorAll('[data-ph]')) n.placeholder = tr(n.dataset.ph);
+  updateKeyTips();
+  send('lang', S.settings.lang);
+  renderTabs();
+  updateTitle();
+  renderNotice();
+  updateStatus();
+  previewOf = null;  // drawn again: its notes are in words
+  renderPreview();
+  if (find.open) renderFind();
+}
+
 function setSetting(key, value) {
   S.settings[key] = value;
-  if (key === 'theme') applyTheme(); else applySettings();
+  if (key === 'theme') applyTheme(); else if (key === 'lang') applyLanguage(); else applySettings();
   if (key === 'restore') for (const t of tabs) writeBuffer(t);
   saveState();
 }
@@ -1782,11 +1970,11 @@ function updateStatus() {
   const ta = t.ta, text = ta.value;
   const pos = ta.selectionDirection === 'backward' ? ta.selectionStart : ta.selectionEnd;
   const { line, col } = lineCol(text, pos);
-  $('st-pos').textContent = `第 ${line.toLocaleString()} 行，第 ${col.toLocaleString()} 欄`;
+  $('st-pos').textContent = tr('lineCol', line.toLocaleString(), col.toLocaleString());
   const n = ta.selectionEnd - ta.selectionStart;
   $('st-count').textContent = n
-    ? `已選取 ${n.toLocaleString()} 個字元，共 ${text.length.toLocaleString()} 個`
-    : `${text.length.toLocaleString()} 個字元`;
+    ? tr('selected', n.toLocaleString(), text.length.toLocaleString())
+    : tr('chars', text.length.toLocaleString(), text.length);
   $('st-zoom').textContent = S.settings.zoom + '%';
   $('st-eol').textContent = EOLS[t.eol];
   $('st-enc').textContent = encodingLabel(t.enc, S.acp);
@@ -1922,7 +2110,7 @@ function renderPreview() {
   previewOf = t;
   previewText = text;
   preview.innerHTML = text.length > PREVIEW_MAX
-    ? `<p class="md-note">內容超過 ${PREVIEW_MAX.toLocaleString()} 個字元，不顯示預覽。</p>` : renderMarkdown(text);
+    ? `<p class="md-note">${escHtml(tr('previewTooBig', PREVIEW_MAX.toLocaleString()))}</p>` : renderMarkdown(text);
   scheduleSync('editor');
 }
 
@@ -1984,7 +2172,7 @@ preview.addEventListener('click', e => {
   } else if (/^(https?:|mailto:)/i.test(href)) {
     send('link', href);
   } else if (!active.path) {
-    toast('這個索引標籤還沒存成檔案，相對路徑的連結無從找起。');
+    toast(tr('linkUnsaved'));
   } else {
     const rel = decode(href.replace(/[?#].*$/, ''));
     if (rel) openPath(resolvePath(dirName(active.path), rel), false);
@@ -1995,13 +2183,13 @@ preview.addEventListener('auxclick', e => { if (e.target.closest('a')) e.prevent
 function encodingMenu() {
   const t = active;
   return [
-    { head: '儲存時使用' },
+    { head: tr('saveWith') },
     ...saveEncodings(S.acp, t.enc).map(([id, label]) => ({
       label, checked: t.enc === id,
       run: () => { if (t.enc !== id) { t.enc = id; t.changed = true; updateDirty(t); scheduleBuffer(t); updateStatus(); } },
     })),
     '-',
-    { label: '以其他編碼重新開啟', disabled: !t.path, sub: () => reopenEncodings(S.acp).map(([id, label]) =>
+    { label: tr('reopenWith'), disabled: !t.path, sub: () => reopenEncodings(S.acp).map(([id, label]) =>
       ({ label, checked: t.enc === id, run: () => reload(t, id) })) },
   ];
 }
@@ -2060,7 +2248,7 @@ function findStep(dir) {
   const ta = active.ta;
   const m = dir > 0 ? findNext(ta.value, find.re, ta.selectionEnd) : findPrev(ta.value, find.re, ta.selectionStart);
   if (!m) {
-    if (find.open) renderFind(); else toast(`找不到「${findInput.value}」`);
+    if (find.open) renderFind(); else toast(tr('notFound', findInput.value));
     return;
   }
   showMatch(m.index, m.index + m[0].length, true);
@@ -2102,13 +2290,14 @@ function renderFind() {
   if (!find.open || !active) return;
   const ta = active.ta, text = ta.value, re = find.re;
   if (!findInput.value) findCount.textContent = '';
-  else if (!re) findCount.textContent = findField.classList.contains('bad') ? '有誤' : '';
+  else if (!re) findCount.textContent = findField.classList.contains('bad') ? tr('findBad') : '';
   if (!re) { backdrop.hidden = true; backdrop.textContent = ''; return; }
   const spans = allMatches(text, re, MARK_MAX);
   const s0 = ta.selectionStart, e0 = ta.selectionEnd;
   const cur = spans.findIndex(([s, e]) => s === s0 && e === e0);
-  findCount.textContent = !spans.length ? '無結果'
-    : (cur >= 0 ? `${cur + 1}/` : '') + spans.length.toLocaleString() + (spans.length >= MARK_MAX ? '+' : '') + (cur >= 0 ? '' : ' 個');
+  const total = spans.length.toLocaleString() + (spans.length >= MARK_MAX ? '+' : '');
+  findCount.textContent = !spans.length ? tr('noResults')
+    : cur >= 0 ? `${cur + 1}/${total}` : tr('matchCount', total, spans.length);
   if (text.length > MARK_TEXT || !spans.length) { backdrop.hidden = true; backdrop.textContent = ''; return; }
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   let html = '', last = 0;
@@ -2146,7 +2335,7 @@ function replaceAll() {
   if (!find.re) return;
   const ta = active.ta, text = ta.value;
   const n = countReplacements(text, find.re);
-  if (!n) { toast(`找不到「${findInput.value}」`); return; }
+  if (!n) { toast(tr('notFound', findInput.value)); return; }
   const out = text.replace(find.re, replacePattern(replaceInput.value, find.opts.regex));
   if (text.length > BIG) {  // too big to go through undo
     ta.value = out;
@@ -2155,7 +2344,7 @@ function replaceAll() {
     insertText(ta, out, 0, text.length);
   }
   renderFind();
-  toast(`已取代 ${n.toLocaleString()} 處。`);
+  toast(tr('replaced', n.toLocaleString(), n));
 }
 
 findInput.addEventListener('input', e => { if (!e.isComposing) findAsYouType(); });
@@ -2197,42 +2386,43 @@ new ResizeObserver(() => {
 
 // ---- commands, menus, keys ----
 const COMMANDS = {
-  // `key` only for the fixed keys; the rest come from keymap() (DEFAULT_KEYS and 設定 › 快捷鍵).
-  newTab: { label: '新增索引標籤', run: newTab },
-  open: { label: '開啟…', run: () => send('open') },
-  save: { label: '儲存', run: () => save(active) },
-  saveAs: { label: '另存新檔…', run: () => save(active, true) },
-  saveAll: { label: '全部儲存', run: saveAll },
-  reload: { label: '重新載入', run: () => reload(active), disabled: () => !active.path },
-  print: { label: '列印…', run: printActive },
-  closeTab: { label: '關閉索引標籤', run: () => closeTab(active) },
-  reopenTab: { label: '重新開啟關閉的索引標籤', run: reopenTab, disabled: () => !closedTabs.length },
-  exit: { label: '結束', run: requestClose },
-  undo: { label: '復原', key: 'Ctrl+Z', run: () => editCommand('undo') },
-  redo: { label: '取消復原', key: 'Ctrl+Y', run: () => editCommand('redo') },
-  cut: { label: '剪下', key: 'Ctrl+X', run: cut, disabled: () => !selectedText() },
-  copy: { label: '複製', key: 'Ctrl+C', run: copy, disabled: () => !selectedText() },
-  paste: { label: '貼上', key: 'Ctrl+V', run: paste },
-  del: { label: '刪除', key: 'Del', run: () => editCommand('forwardDelete') },
-  find: { label: '尋找…', run: () => openFind(false) },
-  findNext: { label: '尋找下一個', run: () => findStep(1) },
-  findPrev: { label: '尋找上一個', run: () => findStep(-1) },
-  replace: { label: '取代…', run: () => openFind(true) },
-  gotoLine: { label: '移至…', run: gotoLine },
-  selectAll: { label: '全選', key: 'Ctrl+A', run: () => { active.ta.focus(); active.ta.select(); } },
-  timeDate: { label: '時間/日期', run: insertTimeDate },
-  zoomIn: { label: '放大', run: () => zoomBy(10) },
-  zoomOut: { label: '縮小', run: () => zoomBy(-10) },
-  zoomReset: { label: '還原預設縮放', run: () => setZoom(100) },
-  statusBar: { label: '狀態列', checked: () => S.settings.statusBar, run: () => setSetting('statusBar', !S.settings.statusBar) },
-  wrap: { label: '自動換行', checked: () => S.settings.wrap, run: () => setSetting('wrap', !S.settings.wrap) },
-  lineNumbers: { label: '行號', checked: () => S.settings.lineNumbers, run: () => setSetting('lineNumbers', !S.settings.lineNumbers) },
-  mdPreview: { label: 'Markdown 預覽', checked: () => !!active && active.preview, run: togglePreview },
-  font: { label: '字型…', run: () => openSettings() },
+  // Their names are WORDS' cmd (cmdLabel). `key` only for the fixed keys; the rest come from
+  // keymap() (DEFAULT_KEYS and Settings › Keyboard shortcuts).
+  newTab: { run: newTab },
+  open: { run: () => send('open') },
+  save: { run: () => save(active) },
+  saveAs: { run: () => save(active, true) },
+  saveAll: { run: saveAll },
+  reload: { run: () => reload(active), disabled: () => !active.path },
+  print: { run: printActive },
+  closeTab: { run: () => closeTab(active) },
+  reopenTab: { run: reopenTab, disabled: () => !closedTabs.length },
+  exit: { run: requestClose },
+  undo: { key: 'Ctrl+Z', run: () => editCommand('undo') },
+  redo: { key: 'Ctrl+Y', run: () => editCommand('redo') },
+  cut: { key: 'Ctrl+X', run: cut, disabled: () => !selectedText() },
+  copy: { key: 'Ctrl+C', run: copy, disabled: () => !selectedText() },
+  paste: { key: 'Ctrl+V', run: paste },
+  del: { key: 'Del', run: () => editCommand('forwardDelete') },
+  find: { run: () => openFind(false) },
+  findNext: { run: () => findStep(1) },
+  findPrev: { run: () => findStep(-1) },
+  replace: { run: () => openFind(true) },
+  gotoLine: { run: gotoLine },
+  selectAll: { key: 'Ctrl+A', run: () => { active.ta.focus(); active.ta.select(); } },
+  timeDate: { run: insertTimeDate },
+  zoomIn: { run: () => zoomBy(10) },
+  zoomOut: { run: () => zoomBy(-10) },
+  zoomReset: { run: () => setZoom(100) },
+  statusBar: { checked: () => S.settings.statusBar, run: () => setSetting('statusBar', !S.settings.statusBar) },
+  wrap: { checked: () => S.settings.wrap, run: () => setSetting('wrap', !S.settings.wrap) },
+  lineNumbers: { checked: () => S.settings.lineNumbers, run: () => setSetting('lineNumbers', !S.settings.lineNumbers) },
+  mdPreview: { checked: () => !!active && active.preview, run: togglePreview },
+  font: { run: () => openSettings() },
   // No Ctrl+, for settings by default: the Bopomofo IME takes it for a full-width comma.
-  settings: { label: '設定…', run: () => openSettings() },
-  nextTab: { label: '下一個索引標籤', run: () => activate(tabs[(tabs.indexOf(active) + 1) % tabs.length]) },
-  prevTab: { label: '上一個索引標籤', run: () => activate(tabs[(tabs.indexOf(active) + tabs.length - 1) % tabs.length]) },
+  settings: { run: () => openSettings() },
+  nextTab: { run: () => activate(tabs[(tabs.indexOf(active) + 1) % tabs.length]) },
+  prevTab: { run: () => activate(tabs[(tabs.indexOf(active) + tabs.length - 1) % tabs.length]) },
 };
 
 // The keys now: DEFAULT_KEYS with settings.keys over them, worked out again when those change.
@@ -2246,9 +2436,13 @@ function keyHint(id) {
   const k = keymap().byCmd[id];
   return k && k.length ? keyLabel(k[0]) : '';
 }
-// Buttons whose tooltip names a shortcut carry data-tip (the words) and data-cmd (the command).
-function keyTip(n) { const k = keyHint(n.dataset.cmd); n.title = n.dataset.tip + (k ? ` (${k})` : ''); }
-function updateKeyTips() { document.querySelectorAll('[data-cmd]').forEach(keyTip); }
+// A button's tooltip: data-tip names its words (else they are its command's), and data-cmd the
+// command whose shortcut it shows.
+function keyTip(n) {
+  const k = n.dataset.cmd ? keyHint(n.dataset.cmd) : '';
+  n.title = (n.dataset.tip ? tr(n.dataset.tip) : cmdLabel(n.dataset.cmd)) + (k ? ` (${k})` : '');
+}
+function updateKeyTips() { document.querySelectorAll('[data-tip], [data-cmd]').forEach(keyTip); }
 
 function run(id) {
   const c = COMMANDS[id];
@@ -2257,12 +2451,12 @@ function run(id) {
 
 function item(id) {
   const c = COMMANDS[id];
-  return { label: c.label, key: c.key || keyHint(id), run: c.run, disabled: !!(c.disabled && c.disabled()), checked: !!(c.checked && c.checked()) };
+  return { label: cmdLabel(id), key: c.key || keyHint(id), run: c.run, disabled: !!(c.disabled && c.disabled()), checked: !!(c.checked && c.checked()) };
 }
 
 const MENUS = {
   file: () => [
-    item('newTab'), item('open'), { label: '最近開啟的檔案', sub: recentMenu }, '-',
+    item('newTab'), item('open'), { label: tr('recent'), sub: recentMenu }, '-',
     item('save'), item('saveAs'), item('saveAll'), item('reload'), '-',
     item('print'), '-', item('closeTab'), item('reopenTab'), item('exit'),
   ],
@@ -2272,19 +2466,19 @@ const MENUS = {
     item('selectAll'), item('timeDate'),
   ],
   view: () => [
-    { label: '縮放', sub: () => [item('zoomIn'), item('zoomOut'), item('zoomReset')] }, item('statusBar'), item('wrap'),
+    { label: tr('zoom'), sub: () => [item('zoomIn'), item('zoomOut'), item('zoomReset')] }, item('statusBar'), item('wrap'),
     item('lineNumbers'), item('mdPreview'), '-',
-    { label: '主題', sub: () => [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, label]) =>
+    { label: tr('theme'), sub: () => Object.entries(tr('themes')).map(([v, label]) =>
       ({ label, checked: S.settings.theme === v, run: () => setSetting('theme', v) })) },
     item('font'), '-', item('settings'),
   ],
 };
 
 function recentMenu() {
-  if (!S.recent.length) return [{ label: '（沒有）', disabled: true }];
+  if (!S.recent.length) return [{ label: tr('recentNone'), disabled: true }];
   return [
     ...S.recent.map(p => ({ label: baseName(p), hint: dirName(p), run: () => openPath(p) })),
-    '-', { label: '清除清單', run: () => { S.recent = []; saveState(); } },
+    '-', { label: tr('clearList'), run: () => { S.recent = []; saveState(); } },
   ];
 }
 
@@ -2555,7 +2749,7 @@ function promptLine({ title, label, value, button, check }) {
     input.autofocus = true;
     const err = el('div', 'err');
     const lab = el('label', 'line', label);
-    box.append(el('h2', '', title), lab, input, err, buttonsRow([['ok', button, true], ['cancel', '取消']], v => {
+    box.append(el('h2', '', title), lab, input, err, buttonsRow([['ok', button, true], ['cancel', tr('cancel')]], v => {
       if (v !== 'ok') return done(null);
       const bad = check(input.value);
       err.textContent = bad;
@@ -2570,42 +2764,53 @@ let fontList = null;
 function openSettings() {
   return openModal(box => {
     const st = S.settings;
+    const w = k => escHtml(tr(k));
     box.innerHTML = `
-      <div class="set-head"><h2>設定</h2><button class="icon-btn" id="set-close" title="關閉 (Esc)"><i class="ico">&#xE711;</i></button></div>
+      <div class="set-head"><h2>${w('settingsTitle')}</h2><button class="icon-btn" id="set-close" title="${w('closeEsc')}"><i class="ico">&#xE711;</i></button></div>
       <div class="set-body">
-        <h3>外觀</h3>
-        <div class="set-row"><span class="what">主題</span>
-          <div class="seg" id="set-theme"><button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button></div></div>
-        <h3>字型</h3>
-        <div class="set-row"><span class="what">字型</span><select class="select" id="set-font"></select></div>
-        <div class="set-row"><span class="what">樣式</span><select class="select" id="set-style">
-          <option value="0">一般</option><option value="1">粗體</option><option value="2">斜體</option><option value="3">粗斜體</option></select></div>
-        <div class="set-row"><span class="what">大小</span><select class="select" id="set-size"></select></div>
-        <div class="preview">The quick brown fox jumps over the lazy dog. 0123456789\n永和九年，歲在癸丑。　中文字型預覽 →{}[]</div>
-        <h3>編輯</h3>
-        <div class="set-row"><span class="what">自動換行<small>太長的行在視窗邊緣折到下一行顯示，檔案本身不會改變。</small></span><input type="checkbox" class="switch" id="set-wrap"></div>
-        <div class="set-row"><span class="what">行號<small>在每一行左邊顯示行號；折行顯示的行只在第一列標號。</small></span><input type="checkbox" class="switch" id="set-lines"></div>
-        <div class="set-row"><span class="what">拼字檢查<small>在拼錯的英文字下面畫紅線，右鍵可以選建議的拼法。</small></span><input type="checkbox" class="switch" id="set-spell"></div>
-        <div class="set-row"><span class="what">Tab 寬度</span><select class="select" id="set-tab"><option>2</option><option>4</option><option>8</option></select></div>
-        <h3>新文件</h3>
-        <div class="set-row"><span class="what">編碼</span><select class="select" id="set-enc"></select></div>
-        <div class="set-row"><span class="what">換行字元</span><select class="select" id="set-eol"></select></div>
-        <h3>啟動</h3>
-        <div class="set-row"><span class="what">繼續上次的工作階段<small>關閉時不必存檔：開著的索引標籤和還沒儲存的內容，下次開啟都會還原。關掉這個選項，關閉時會一一詢問要不要儲存。</small></span><input type="checkbox" class="switch" id="set-restore"></div>
-        <div class="keys-head"><h3>快捷鍵</h3><button class="btn small" id="set-keys-reset">全部還原預設</button></div>
+        <h3>${w('appearance')}</h3>
+        <div class="set-row"><span class="what">${w('theme')}</span><div class="seg" id="set-theme"></div></div>
+        <div class="set-row"><span class="what">${w('language')}</span><select class="select" id="set-lang"></select></div>
+        <h3>${w('fontSection')}</h3>
+        <div class="set-row"><span class="what">${w('fontFamily')}</span><select class="select" id="set-font"></select></div>
+        <div class="set-row"><span class="what">${w('fontStyle')}</span><select class="select" id="set-style"></select></div>
+        <div class="set-row"><span class="what">${w('fontSize')}</span><select class="select" id="set-size"></select></div>
+        <div class="preview">The quick brown fox jumps over the lazy dog. 0123456789\n永和九年，歲在癸丑。　→{}[]</div>
+        <h3>${w('editing')}</h3>
+        <div class="set-row"><span class="what">${escHtml(cmdLabel('wrap'))}<small>${w('wrapDesc')}</small></span><input type="checkbox" class="switch" id="set-wrap"></div>
+        <div class="set-row"><span class="what">${escHtml(cmdLabel('lineNumbers'))}<small>${w('linesDesc')}</small></span><input type="checkbox" class="switch" id="set-lines"></div>
+        <div class="set-row"><span class="what">${w('spell')}<small>${w('spellDesc')}</small></span><input type="checkbox" class="switch" id="set-spell"></div>
+        <div class="set-row"><span class="what">${w('tabWidth')}</span><select class="select" id="set-tab"><option>2</option><option>4</option><option>8</option></select></div>
+        <h3>${w('newDocs')}</h3>
+        <div class="set-row"><span class="what">${w('encoding')}</span><select class="select" id="set-enc"></select></div>
+        <div class="set-row"><span class="what">${w('eol')}</span><select class="select" id="set-eol"></select></div>
+        <h3>${w('startup')}</h3>
+        <div class="set-row"><span class="what">${w('restore')}<small>${w('restoreDesc')}</small></span><input type="checkbox" class="switch" id="set-restore"></div>
+        <div class="keys-head"><h3>${w('shortcuts')}</h3><button class="btn small" id="set-keys-reset">${w('resetAll')}</button></div>
         <div id="set-keys"></div>
-        <p class="keys-note">按 + 再按下想要的組合鍵。復原、取消復原、剪下、複製、貼上、全選、Ctrl+1–9（切換索引標籤）和 Alt+F／E／V（開啟選單）固定不變。被輸入法或其他程式（例如顯示卡軟體）先攔走的組合鍵，這裡收不到，按了不會有反應，請換一組。</p>
+        <p class="keys-note">${w('keysNote')}</p>
       </div>
-      <div class="set-foot"><span class="grow" id="set-version"></span><button class="btn primary" id="set-done">完成</button></div>`;
+      <div class="set-foot"><span class="grow" id="set-version"></span><button class="btn primary" id="set-done">${w('done')}</button></div>`;
     const q = id => box.querySelector('#' + id);
-    q('set-version').textContent = APP_NAME + ' ' + S.version;
+    q('set-version').textContent = tr('appName') + ' ' + S.version;
     q('set-close').onclick = q('set-done').onclick = () => modalDone(null);
     q('set-done').autofocus = true;
 
     const seg = q('set-theme');
     const showTheme = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.settings.theme));
-    seg.querySelectorAll('button').forEach(b => { b.onclick = () => { setSetting('theme', b.dataset.v); showTheme(); }; });
+    for (const [v, label] of Object.entries(tr('themes'))) {
+      const b = el('button', '', label);
+      b.dataset.v = v;
+      b.onclick = () => { setSetting('theme', v); showTheme(); };
+      seg.append(b);
+    }
     showTheme();
+
+    // A new language: the dialog is drawn again in it.
+    const langSel = q('set-lang');
+    langSel.append(new Option(tr('langAuto', LANGS[S.winLang] || LANGS.en), 'auto', false, st.lang === 'auto'));
+    for (const [id, name] of Object.entries(LANGS)) langSel.append(new Option(name, id, false, st.lang === id));
+    langSel.onchange = () => { setSetting('lang', langSel.value); openSettings(); $('set-lang').focus(); };
 
     const fontSel = q('set-font');
     const fillFonts = names => {
@@ -2618,6 +2823,7 @@ function openSettings() {
     fontSel.onchange = () => setSetting('font', fontSel.value);
 
     const style = q('set-style');
+    tr('styles').forEach((label, v) => style.append(new Option(label, v)));  // v: 1 bold + 2 italic
     style.value = String((st.bold ? 1 : 0) + (st.italic ? 2 : 0));
     style.onchange = () => { const v = Number(style.value); S.settings.italic = v >= 2; setSetting('bold', v % 2 === 1); };
 
@@ -2650,7 +2856,7 @@ function openSettings() {
   }, true);
 }
 
-// ---- 設定 › 快捷鍵 ----
+// ---- Settings › Keyboard shortcuts ----
 let keyRecorder = null;  // while a row waits for a key, modalKey hands it every key press
 const ADD_ICON = '<i class="ico">&#xE710;</i>';
 
@@ -2666,7 +2872,7 @@ function renderKeys(list) {
     for (const k of keys) {
       const chip = el('span', 'chip', keyLabel(k)), x = el('button');
       x.innerHTML = '<i class="ico">&#xE711;</i>';
-      x.title = '移除';
+      x.title = tr('removeKey');
       x.onclick = () => change(id, keys.filter(y => y !== k));
       chip.append(x);
       chips.append(chip);
@@ -2674,15 +2880,15 @@ function renderKeys(list) {
     if (keys.length < MAX_KEYS) {
       const add = el('button', 'chip add');
       add.innerHTML = ADD_ICON;
-      add.title = '新增組合鍵';
+      add.title = tr('addKey');
       add.onclick = () => recordKey(add, msg, keys, k => change(id, [...keys, k]));
       chips.append(add);
     }
     const reset = el('button', 'icon-btn small reset');
     reset.innerHTML = '<i class="ico">&#xE7A7;</i>';
-    reset.title = '還原預設';
+    reset.title = tr('resetKey');
     reset.onclick = () => change(id, DEFAULT_KEYS[id]);
-    row.append(el('span', 'what', COMMANDS[id].label), chips, reset);
+    row.append(el('span', 'what', cmdLabel(id)), chips, reset);
     list.append(row, msg);
   }
 }
@@ -2706,21 +2912,21 @@ function recordKey(btn, msg, keys, add) {
     const k = shortcutOf(e);
     if (k === 'Escape') { stop(); msg.hidden = true; return; }
     const bad = keyProblem(k);
-    if (bad) return say(`${keyLabel(k)}：${bad}。請換一組，或按 Esc 取消。`);
+    if (bad) return say(tr('keyBad', keyLabel(k), bad));
     stop();
     msg.hidden = true;
     if (keys.includes(k)) return;
     const other = keymap().byKey[k];
     if (other) {
-      say(`${keyLabel(k)} 目前是「${COMMANDS[other].label}」的快捷鍵。`,
-        [['改用在這裡', () => add(k)], ['取消', () => { msg.hidden = true; }]]);
+      say(tr('keyTaken', keyLabel(k), cmdLabel(other)),
+        [[tr('useHere'), () => add(k)], [tr('cancel'), () => { msg.hidden = true; }]]);
       return;
     }
     add(k);
   };
   keyRecorder = rec;
   btn.classList.add('rec');
-  btn.textContent = '按下組合鍵…';
+  btn.textContent = tr('pressKeys');
   btn.onblur = stop;
   btn.focus();
 }

@@ -1,9 +1,10 @@
 # notepad
 
 A Windows Notepad replacement with tabs and a session that survives closing the window. The
-interface is in Traditional Chinese.
+interface is in English or Traditional Chinese: it follows the top of your Windows preferred
+languages, or the one you pick in Settings.
 
-- **One exe, nothing installed.** About 430 KB, using the WebView2 that ships with Windows 11.
+- **One exe, nothing installed.** About 450 KB, using the WebView2 that ships with Windows 11.
 - **Notes that are never lost.** Close the window without saving: every tab, saved or not, is
   there next time, the way you left it. Unsaved text is written to disk half a second after you
   stop typing.
@@ -20,8 +21,8 @@ interface is in Traditional Chinese.
 
 1. Download `notepad.exe` from [Releases](../../releases) and put it where it will stay,
    such as `%LOCALAPPDATA%\Programs\Notepad\`.
-2. Run it, or open text files with it: right-click a `.txt` file › 開啟檔案 › 選擇其他應用程式 ›
-   在您的電腦上選擇應用程式, pick `notepad.exe`, then 一律.
+2. Run it, or open text files with it: right-click a `.txt` file › Open with › Choose another app ›
+   Choose an app on your PC, pick `notepad.exe`, then Always.
 
 Windows SmartScreen may warn about an unknown publisher the first time, because the exe isn't
 signed. Click "More info", then "Run anyway".
