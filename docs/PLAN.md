@@ -13,7 +13,8 @@ notes that survive closing the app without ever being saved to a file.
 - New tab: Ctrl+N or Ctrl+T, the + button, or a double click on the empty part of the tab bar. New tabs go at the end.
 - Close: Ctrl+W / Ctrl+F4, the ×, or a middle click. Unsaved changes ask 儲存 / 不要儲存 / 取消. Closing the last tab closes the window, as in Notepad.
 - Switch: Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+PgDn / Ctrl+PgUp, Ctrl+1–8 (Ctrl+9: the last tab). Drag a tab to move it; the wheel scrolls the tab bar when tabs overflow.
-- Right-click a tab: close it, close the others, close those to its right, copy its path, open its folder in Explorer (with the file selected), reload it.
+- **Reopen a closed tab** (Ctrl+Shift+T, 檔案 or the tab menu): the last one closed comes back where it was, as it was: its text with any unsaved changes (also ones answered 不要儲存), still unsaved; the cursor, the scroll position, the preview. A file closed without changes is read again. Repeating goes further back, up to 20 tabs; the list lasts until the window closes. If the file is open again meanwhile, its tab comes forward instead. Empty untitled tabs and tabs replaced by an opened file aren't kept.
+- Right-click a tab: close it, close the others, close those to its right, reopen a closed tab, copy its path, open its folder in Explorer (with the file selected), reload it.
 
 ### Files
 - **Encodings** (detected on opening, in this order): a byte order mark (UTF-8, UTF-16 LE/BE); UTF-16 without one when every other byte of the start is zero; UTF-8 when the bytes are valid UTF-8 (plain ASCII included); otherwise the ANSI code page (Big5 on a Taiwanese Windows). The open dialog's 編碼 box can force one instead of 自動偵測.
@@ -57,15 +58,24 @@ notes that survive closing the app without ever being saved to a file.
 ### View
 - **Zoom**: Ctrl+wheel, Ctrl+plus / Ctrl+minus (10% steps, 10–500%), Ctrl+0 back to 100%; clicking the zoom in the status bar also resets it. One zoom for all tabs.
 - **Word wrap**: Alt+Z or 檢視 › 自動換行 (on by default). Off, long lines scroll sideways.
+- **Line numbers**: 檢視 › 行號 or 設定 (off by default). A wrapped line has its number on its first row only; the cursor's line number stands out. The wheel over the numbers scrolls the text. In a text over 500,000 characters they catch up when typing pauses.
 - **Status bar** (檢視 › 狀態列): line and column of the cursor; the character count, or with a selection how many are selected of how many; zoom; line ends; encoding.
 - **Theme**: 跟隨系統 (default), 淺色, 深色. The title bar follows (its color matches the tab bar on Windows 11).
 - **Font**: any installed font family, 一般/粗體/斜體/粗斜體, 8–72 pt (default Consolas 11 pt). Chinese text falls back to Microsoft JhengHei.
 
+### Markdown preview
+- Alt+P, 檢視 › Markdown 預覽, or the button left of ⚙ (shown for `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn` files, and wherever the preview is on) opens the preview beside the text, each half of the width; again closes it. It works on any tab; each tab keeps its own, in the session too.
+- It follows the text as it is typed (a moment after typing stops). Scrolling either side scrolls the other to the same place: the side last scrolled, clicked or typed in leads. Text and size follow the editor's zoom and font size; Ctrl+wheel zooms there too.
+- What it shows: headings, paragraphs, emphasis, code (inline, fenced, indented), quotes, lists (nested, numbered, task lists with their boxes), tables with alignment, rules, links (inline, reference, `<…>`, bare `http://`/`www.`), ~~strikethrough~~, hard line breaks. HTML in the text shows as text, except comments (hidden) and a few plain inline tags (`<b>`, `<kbd>`, `<sub>`, `<br>`…).
+- Images show only when they are in the text (`data:image/…`); others are a box with their alt text and, on hover, their address: the app reads no other files for it and doesn't go online.
+- Links: `#heading` scrolls the preview to it; `http(s):` and `mailto:` open in the default browser or mail app; anything else is a file relative to this one, opened in a tab. `javascript:` and other kinds aren't links.
+- Over 1,000,000 characters it says so instead of drawing.
+
 ### Settings (⚙ at the right of the menu bar, or 檢視 › 設定…/字型…)
-- Changes apply as they are made and are kept: theme; font, style and size with a preview; word wrap; spell check (off by default); tab width 2/4/8 (default 4); the encoding and line ends of new files; 繼續上次的工作階段; shortcuts (below). The version is at the bottom.
+- Changes apply as they are made and are kept: theme; font, style and size with a preview; word wrap; line numbers; spell check (off by default); tab width 2/4/8 (default 4); the encoding and line ends of new files; 繼續上次的工作階段; shortcuts (below). The version is at the bottom.
 
 ### Keys
-The defaults below. Those in the first part of the table can be changed in 設定 › 快捷鍵, which also offers commands with no default key (重新載入, 結束, 狀態列, 設定…):
+The defaults below. Those in the first part of the table can be changed in 設定 › 快捷鍵, which also offers commands with no default key (重新載入, 結束, 行號, 狀態列, 設定…):
 - Each command lists its keys; × removes one, + records a new one (up to 4), ↺ (shown on changed commands) goes back to its defaults; 全部還原預設 resets them all.
 - Recording takes the next key pressed. It needs Ctrl or Alt, except F1–F24. Refused, with the reason, and still recording: plain or Shift+ typing keys, the fixed keys below, Alt+F4, Ctrl+Space (the IME's), and arrows, Home/End, Backspace/Delete, Insert, Enter, Esc, Space with any modifier. Esc stops recording.
 - A key another command has asks 改用在這裡 / 取消; taking it removes it from that command.
@@ -79,6 +89,7 @@ The defaults below. Those in the first part of the table can be changed in 設�
 | Ctrl+S / Ctrl+Shift+S, F12 / Ctrl+Alt+S | Save / Save as / Save all |
 | Ctrl+P | Print |
 | Ctrl+W, Ctrl+F4 | Close tab |
+| Ctrl+Shift+T | Reopen a closed tab |
 | Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PgDn, Ctrl+PgUp | Next / previous tab |
 | Ctrl+F / Ctrl+H | Find / Replace |
 | F3 / Shift+F3 | Next / previous match |
@@ -86,25 +97,21 @@ The defaults below. Those in the first part of the table can be changed in 設�
 | F5 | Time and date |
 | Ctrl+plus, Ctrl+minus, Ctrl+0 | Zoom |
 | Alt+Z | Word wrap |
+| Alt+P | Markdown preview |
 | **Fixed** | |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z), Ctrl+X, Ctrl+C, Ctrl+V (Ctrl+Shift+V), Ctrl+A | Undo, redo, cut, copy, paste, select all |
 | Ctrl+1–8, Ctrl+9 | Go to that tab, the last tab |
 | Ctrl+wheel | Zoom |
 | Alt+F / Alt+E / Alt+V | Open the 檔案 / 編輯 / 檢視 menu (then arrows, Enter, Esc) |
 
-Ctrl+, is not a default: the Bopomofo IME takes it for a full-width comma. F12 is there for Save as because AMD Software takes Ctrl+Shift+S on its own.
+Ctrl+, is not a default: the Bopomofo IME takes it for a full-width comma. F12 is there for Save as because AMD Software takes Ctrl+Shift+S on its own. The preview is Alt+P (as Explorer's preview pane), not VS Code's Ctrl+Shift+V, which pastes here.
 
 ### App shell
 - Browser behavior is off: no browser shortcuts (F5, Ctrl+F… go to the page), no DevTools, no page zoom or pinch zoom, no swipe navigation, no autofill. Nothing may navigate away from the page once loaded (a stray drop would otherwise replace it). Right-click opens a menu only in text fields.
 - If the page's process dies, the page is loaded again and comes back from the saved session.
 - The first launch opens the window centered at 980×680 CSS px; later launches where it was closed (maximized too). Minimum 460×300. Windows 11 style overlay scrollbars.
-- Nothing goes online.
-- Data in `%LOCALAPPDATA%\Notepad`: `state.json` (settings, recent files, the tabs), `buffers\` (unsaved text), `window.bin` (window place and the title bar's colors, so the next start opens in them), and WebView2's own folder `EBWebView\`.
+- Nothing goes online. A web link clicked in the Markdown preview opens in the default browser.
+- Data in `%LOCALAPPDATA%\Notepad`: `state.json` (settings, recent files, the tabs and which have the preview on), `buffers\` (unsaved text), `window.bin` (window place and the title bar's colors, so the next start opens in them), and WebView2's own folder `EBWebView\`.
 - The page talks to the app in strings: a verb, then its fields on separate lines (the last may span lines). Those with an answer carry a request number, and the answer is JSON `{ re: <number>, ... }`.
-  - `ready`; `state\n<json>`; `buffer\n<id>\n<text>`; `drop-buffer\n<id>`; `open`; `read\n<req>\n<path>\n<encoding|auto>`; `save\n<req>\n<path>\n<suggested name>\n<encoding>\n<eol>\n<flags: as, force>\n<text>`; `stat\n<req>\n<path>\n<path>...`; `fonts\n<req>`; `copy\n<text>`; `paste\n<req>`; `title\n<text>`; `theme\n<dark|light>\n#rrggbb`; `reveal\n<path>`; `drop` (with the dropped File objects); `quit`.
+  - `ready`; `state\n<json>`; `buffer\n<id>\n<text>`; `drop-buffer\n<id>`; `open`; `read\n<req>\n<path>\n<encoding|auto>`; `save\n<req>\n<path>\n<suggested name>\n<encoding>\n<eol>\n<flags: as, force>\n<text>`; `stat\n<req>\n<path>\n<path>...`; `fonts\n<req>`; `copy\n<text>`; `paste\n<req>`; `title\n<text>`; `theme\n<dark|light>\n#rrggbb`; `reveal\n<path>`; `link\n<http(s) or mailto URL>`; `drop` (with the dropped File objects); `quit`.
   - From the app: `{type: 'init', version, acp, state, buffers, files, newTab}`, `{type: 'file', path, text, enc, eol, stamp}` (or `missing`, `cancelled`, `error`), `{type: 'new-tab'}`, `{type: 'close'}`, `{type: 'activate'}`.
-
-## Later
-- Markdown preview for `.md` files.
-- Reopen a closed tab (Ctrl+Shift+T).
-- Line numbers.

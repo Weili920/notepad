@@ -280,5 +280,104 @@ test('saved tabs are checked and next id is past them', () => {
   same(st.recent, ['C:\\a.txt']);
 });
 
+test('saved tabs keep their preview', () => {
+  const st = loadState(JSON.stringify({ tabs: [{ id: 't1', preview: true }, { id: 't2', preview: 'yes' }] }));
+  same(st.tabs.map(t => t.preview), [true, false]);
+  assert.equal(loadState('').settings.lineNumbers, false);
+});
+
+const lineStarts = get('lineStarts'), lineIndex = get('lineIndex');
+test('line starts and the line a position is on', () => {
+  same(lineStarts(''), [0]);
+  same(lineStarts('a\n\nbc\n'), [0, 2, 3, 6]);
+  const s = lineStarts('a\n\nbc\n');
+  same([0, 1, 2, 3, 4, 5, 6].map(p => lineIndex(s, p)), [0, 0, 1, 2, 2, 2, 3]);
+});
+
+const mapScroll = get('mapScroll');
+test('scroll mapping goes in proportion between points, and stops at the ends', () => {
+  const pts = [[0, 0], [10, 100], [20, 400]];
+  assert.equal(mapScroll(pts, 5), 50);
+  assert.equal(mapScroll(pts, 15), 250);
+  assert.equal(mapScroll(pts, -3), 0);
+  assert.equal(mapScroll(pts, 99), 400);
+  assert.equal(mapScroll([[3, 7], [3, 9]], 3), 7);
+  assert.equal(mapScroll([], 3), 0);
+});
+
+const resolvePath = get('resolvePath'), isMarkdown = get('isMarkdown');
+test('links resolve from the file\'s folder', () => {
+  assert.equal(resolvePath('C:\\a\\b', 'c.md'), 'C:\\a\\b\\c.md');
+  assert.equal(resolvePath('C:\\a\\b', './docs/PLAN.md'), 'C:\\a\\b\\docs\\PLAN.md');
+  assert.equal(resolvePath('C:\\a\\b', '../../../x.md'), 'C:\\x.md');
+  assert.equal(resolvePath('C:\\a', 'D:/y.md'), 'D:\\y.md');
+  assert.equal(resolvePath('\\\\srv\\share\\d', '../e.md'), '\\\\srv\\share\\e.md');
+  assert.ok(isMarkdown('C:\\x\\README.md') && isMarkdown('a.MARKDOWN') && !isMarkdown('a.txt') && !isMarkdown(''));
+});
+
+const md = get('renderMarkdown');
+// The HTML without the data-line attributes, for the tests that aren't about them.
+const mdh = text => md(text).replace(/ data-line="\d+"/g, '');
+test('markdown blocks', () => {
+  assert.equal(mdh('# Title #\n\nText'), '<h1 id="md-title">Title</h1><p>Text</p>');
+  assert.equal(mdh('Big\n===\nSmall\n---'), '<h1 id="md-big">Big</h1><h2 id="md-small">Small</h2>');
+  assert.equal(mdh('#tag'), '<p>#tag</p>');
+  assert.equal(mdh('a\nb\n\nc'), '<p>a\nb</p><p>c</p>');
+  assert.equal(mdh('***'), '<hr>');
+  assert.equal(mdh('> q\nlazy\n\nafter'), '<blockquote><p>q\nlazy</p></blockquote><p>after</p>');
+  assert.equal(mdh('```js\nx < 1\n\n```'), '<pre><code class="language-js">x &lt; 1\n</code></pre>');
+  assert.equal(mdh('~~~\nunclosed'), '<pre><code>unclosed</code></pre>');
+  assert.equal(mdh('    code\n\n    more\n\ntext'), '<pre><code>code\n\nmore</code></pre><p>text</p>');
+  assert.equal(mdh('<!-- note -->\ntext'), '<p>text</p>');
+});
+test('markdown lists', () => {
+  assert.equal(mdh('- a\n- b\n  - c\n- d'), '<ul><li>a</li><li>b<ul><li>c</li></ul></li><li>d</li></ul>');
+  assert.equal(mdh('1. a\n\n2. b'), '<ol><li><p>a</p></li><li><p>b</p></li></ol>');
+  assert.equal(mdh('3) a\n4) b'), '<ol start="3"><li>a</li><li>b</li></ol>');
+  assert.equal(mdh('- a\n+ b'), '<ul><li>a</li></ul><ul><li>b</li></ul>');
+  assert.equal(mdh('- [x] done\n- [ ] todo'),
+    '<ul><li class="task"><input type="checkbox" disabled checked>done</li><li class="task"><input type="checkbox" disabled>todo</li></ul>');
+  assert.equal(mdh('- a\nlazy'), '<ul><li>a\nlazy</li></ul>');
+  assert.equal(mdh('text\n- item'), '<p>text</p><ul><li>item</li></ul>');
+  assert.equal(mdh('* * *'), '<hr>');
+});
+test('markdown tables', () => {
+  assert.equal(mdh('| a | b |\n|:--|--:|\n| 1 | x \\| y |'),
+    '<table><thead><tr><th style="text-align:left">a</th><th style="text-align:right">b</th></tr></thead>' +
+    '<tbody><tr><td style="text-align:left">1</td><td style="text-align:right">x | y</td></tr></tbody></table>');
+  assert.equal(mdh('a | b\n---'), '<h2 id="md-a--b">a | b</h2>');
+});
+test('markdown inline', () => {
+  assert.equal(mdh('*em* **strong** ***both*** ~~del~~ `a<b`'),
+    '<p><em>em</em> <strong>strong</strong> <em><strong>both</strong></em> <del>del</del> <code>a&lt;b</code></p>');
+  assert.equal(mdh('snake_case_word and 2 * 3 * 4'), '<p>snake_case_word and 2 * 3 * 4</p>');
+  assert.equal(mdh('``a ` b``'), '<p><code>a ` b</code></p>');
+  assert.equal(mdh('\\*not\\* <b>b</b> <script>x</script> &copy; & <'), '<p>*not* <b>b</b> &lt;script&gt;x&lt;/script&gt; &copy; &amp; &lt;</p>');
+  assert.equal(mdh('a  \nb\\\nc'), '<p>a<br>\nb<br>\nc</p>');
+});
+test('markdown links and images', () => {
+  assert.equal(mdh('[x](https://a.b/c_(d) "T")'), '<p><a href="https://a.b/c_(d)" title="T">x</a></p>');
+  assert.equal(mdh('[x][r] [r]\n\n[r]: <docs/a b.md> \'T\''),
+    '<p><a href="docs/a b.md" title="T">x</a> <a href="docs/a b.md" title="T">r</a></p>');
+  assert.equal(mdh('[x][missing]'), '<p>[x][missing]</p>');
+  assert.equal(mdh('[bad](javascript:alert(1)) <file:///c:/x>'), '<p>bad file:///c:/x</p>');
+  assert.equal(mdh('see (http://a.b/c) or www.x.y.'),
+    '<p>see (<a href="http://a.b/c" title="http://a.b/c">http://a.b/c</a>) or <a href="http://www.x.y" title="http://www.x.y">www.x.y</a>.</p>');
+  assert.equal(mdh('<https://a.b> <me@x.y>'),
+    '<p><a href="https://a.b" title="https://a.b">https://a.b</a> <a href="mailto:me@x.y" title="mailto:me@x.y">me@x.y</a></p>');
+  assert.match(mdh('![pic](a.png)'), /class="md-img" title="a.png">.*pic<\/span>/);
+  assert.match(mdh('![p](data:image/png;base64,AAA)'), /<img src="data:image\/png;base64,AAA" alt="p">/);
+  assert.equal(mdh('[![b](x.svg)](https://a.b)').includes('<a href="https://a.b"'), true);
+});
+test('markdown heading ids are unique and kept apart from the page\'s', () => {
+  assert.equal(mdh('# A b\n# A b\n# 中文 標題!'), '<h1 id="md-a-b">A b</h1><h1 id="md-a-b-1">A b</h1><h1 id="md-中文-標題">中文 標題!</h1>');
+});
+test('markdown blocks know their lines', () => {
+  assert.equal(md('# T\n\npara\ngraph\n\n- a\n\n  b\n- c'),
+    '<h1 data-line="0" id="md-t">T</h1><p data-line="2">para\ngraph</p>' +
+    '<ul data-line="5"><li data-line="5"><p data-line="5">a</p><p data-line="7">b</p></li><li data-line="8"><p data-line="8">c</p></li></ul>');
+  assert.ok(!md('\uE0000\uE001').includes('\uE000'), 'placeholders in the text can\'t pull in held pieces');
+});
+
 console.log(failed ? `${failed} failed, ${passed} passed` : `core: all ${passed} passed`);
 process.exit(failed ? 1 : 0);

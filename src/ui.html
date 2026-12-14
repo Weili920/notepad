@@ -119,16 +119,23 @@
   .btn.small { height: 26px; padding: 0 10px; font-size: 12px; }
 
   /* ---- the text: one textarea per tab, with #backdrop behind it to show search matches ---- */
-  #editors { position: relative; flex: 1; min-height: 0; background: var(--surface); }
-  .editor, #backdrop {
-    position: absolute; left: 0; top: 0; margin: 0; border: 0; padding: 8px 18px;
+  #work { flex: 1; min-height: 0; display: flex; }
+  #editors { position: relative; flex: 1; min-width: 0; background: var(--surface); --gutter: 0px; }
+  /* #mirror lays the text out as the textarea does, to tell where each line is (line numbers, preview scrolling). */
+  .editor, #backdrop, #mirror {
+    position: absolute; left: var(--gutter); top: 0; margin: 0; border: 0; padding: 8px 18px;
     font-family: var(--ed-font); font-size: var(--ed-size); font-weight: var(--ed-weight); font-style: var(--ed-style);
     line-height: 1.45; letter-spacing: normal; word-spacing: normal; tab-size: var(--tab); text-indent: 0;
     white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
   }
-  #editors.nowrap .editor, #editors.nowrap #backdrop { white-space: pre; overflow-wrap: normal; }
-  .editor { width: 100%; height: 100%; overflow: auto; resize: none; outline: none; background: transparent;
+  #editors.nowrap .editor, #editors.nowrap #backdrop, #editors.nowrap #mirror { white-space: pre; overflow-wrap: normal; }
+  .editor { width: calc(100% - var(--gutter)); height: 100%; overflow: auto; resize: none; outline: none; background: transparent;
             color: var(--ink); caret-color: var(--ink); cursor: text; user-select: text; }
+  #mirror { visibility: hidden; overflow: hidden; contain: strict; pointer-events: none; }
+  #gutter { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; color: var(--faint);
+            font-family: var(--ed-font); font-size: var(--ed-size); line-height: 1.45; font-variant-numeric: tabular-nums; }
+  #gutter div { position: absolute; right: 4px; white-space: nowrap; }
+  #gutter div.cur { color: var(--ink-2); }
   .editor::selection { background: var(--sel); }
   .editor[readonly] { color: var(--faint); }
   /* Its size is set to the textarea's inner size; the padding lets it scroll as far as the textarea. */
@@ -136,6 +143,37 @@
   #editors.nowrap #backdrop { padding-right: 100vw; }
   #backdrop mark { color: transparent; background: var(--mark); border-radius: 2px; }
   #backdrop mark.cur { background: var(--mark-cur); }
+
+  /* ---- Markdown preview, beside the text ---- */
+  #preview { position: relative; flex: 1; min-width: 0; overflow: auto; padding: 16px 28px 24px; border-left: 1px solid var(--line);
+             background: var(--surface); color: var(--ink); cursor: auto; user-select: text; outline: none; overflow-wrap: break-word;
+             font: var(--ed-size)/1.65 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
+  #preview > :first-child { margin-top: 0; }
+  #preview h1, #preview h2, #preview h3, #preview h4, #preview h5, #preview h6 { margin: 1.4em 0 .6em; font-weight: 600; line-height: 1.3; }
+  #preview h1 { font-size: 1.9em; } #preview h2 { font-size: 1.5em; } #preview h3 { font-size: 1.25em; }
+  #preview h4 { font-size: 1em; } #preview h5 { font-size: .9em; } #preview h6 { font-size: .85em; color: var(--muted); }
+  #preview h1, #preview h2 { padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+  #preview p, #preview ul, #preview ol, #preview blockquote, #preview pre, #preview table { margin: 0 0 1em; }
+  #preview ul, #preview ol { padding-left: 2em; }
+  #preview li + li { margin-top: .25em; }
+  #preview li > ul, #preview li > ol { margin: .25em 0 0; }
+  #preview li.task { list-style: none; }
+  #preview li.task > input:first-child, #preview li.task > p:first-child > input:first-child { margin: 0 .45em 0 -1.5em; vertical-align: -.1em; }
+  #preview a { color: var(--accent); text-decoration: none; cursor: pointer; }
+  #preview a:hover { text-decoration: underline; }
+  #preview code { padding: .15em .35em; border-radius: 4px; background: var(--field); font-family: var(--ed-font); font-size: .88em; }
+  #preview pre { padding: 12px 14px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field);
+                 line-height: 1.45; tab-size: var(--tab); }
+  #preview pre code { padding: 0; background: none; white-space: pre; }
+  #preview blockquote { margin-left: 0; padding: 0 1em; border-left: 3px solid var(--popup-line); color: var(--muted); }
+  #preview hr { height: 2px; margin: 1.5em 0; border: 0; background: var(--line); }
+  #preview table { display: block; width: max-content; max-width: 100%; overflow: auto; border-collapse: collapse; }
+  #preview th, #preview td { padding: 6px 12px; border: 1px solid var(--popup-line); }
+  #preview th { background: var(--field); font-weight: 600; }
+  #preview img { max-width: 100%; }
+  #preview .md-img { padding: 0 6px; border: 1px dashed var(--popup-line); border-radius: 4px; color: var(--muted); font-size: .9em; }
+  #preview .md-note { color: var(--muted); }
+  .icon-btn[aria-pressed="true"] { color: var(--accent); }
 
   /* ---- find and replace ---- */
   #find { position: absolute; top: 8px; right: 22px; z-index: 5; display: flex; align-items: flex-start; gap: 4px;
@@ -276,10 +314,14 @@
     <button class="menu-btn" data-menu="edit" tabindex="-1">編輯</button>
     <button class="menu-btn" data-menu="view" tabindex="-1">檢視</button>
     <span class="grow"></span>
+    <button id="preview-btn" class="icon-btn" tabindex="-1" data-tip="Markdown 預覽" data-cmd="mdPreview" hidden><i class="ico">&#xE8A1;</i></button>
     <button id="settings-btn" class="icon-btn" tabindex="-1" title="設定"><i class="ico">&#xE713;</i></button>
   </nav>
   <div id="notice" hidden><span class="text"></span><span class="actions"></span></div>
+  <div id="work">
   <main id="editors">
+    <div id="gutter" aria-hidden="true" hidden></div>
+    <div id="mirror" aria-hidden="true"></div>
     <div id="backdrop" aria-hidden="true" hidden></div>
     <div id="find" role="search" hidden>
       <button id="find-mode" class="icon-btn small" tabindex="-1" data-tip="切換取代" data-cmd="replace"><i class="ico">&#xE76C;</i></button>
@@ -304,6 +346,8 @@
       </div>
     </div>
   </main>
+  <article id="preview" tabindex="-1" hidden></article>
+  </div>
   <footer id="status">
     <span id="st-pos" class="st"></span>
     <span id="st-count" class="st sep"></span>
@@ -329,7 +373,7 @@ const CODEPAGES = {
 };
 const ENC_RE = /^(utf8|utf8bom|utf16le|utf16be|cp\d{1,5})$/;
 const DEFAULTS = {
-  theme: 'system', font: 'Consolas', size: 11, bold: false, italic: false, wrap: true, statusBar: true,
+  theme: 'system', font: 'Consolas', size: 11, bold: false, italic: false, wrap: true, statusBar: true, lineNumbers: false,
   zoom: 100, tabSize: 4, spellcheck: false, restore: true, newEnc: 'utf8', newEol: 'crlf', keys: {},
 };
 const ZOOM_MIN = 10, ZOOM_MAX = 500;
@@ -367,6 +411,17 @@ function baseName(path) { return path.slice(Math.max(path.lastIndexOf('\\'), pat
 function dirName(path) { return path.slice(0, Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'), 0)); }
 function samePath(a, b) { return !!a && !!b && a.toLowerCase() === b.toLowerCase(); }
 function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+
+// A link's path (relative, or absolute; / or \) from the folder `dir`, as a Windows path.
+function resolvePath(dir, rel) {
+  if (/^[a-z]:[\\/]/i.test(rel) || /^[\\/]{2}/.test(rel)) return rel.replace(/\//g, '\\');
+  const parts = dir.split(/[\\/]/);
+  for (const p of rel.split(/[\\/]/)) {
+    if (p === '..') { if (parts.length > 1) parts.pop(); }
+    else if (p && p !== '.') parts.push(p);
+  }
+  return parts.join('\\');
+}
 
 // The start of the first line that has text, up to `max` characters.
 function firstLine(text, max) {
@@ -490,6 +545,39 @@ function lineStart(text, n) {
   return i;
 }
 
+// Where every line starts.
+function lineStarts(text) {
+  const starts = [0];
+  for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
+  return starts;
+}
+
+// The line (from 0) that position `pos` is on, given where the lines start.
+function lineIndex(starts, pos) {
+  let lo = 0, hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= pos) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
+// The y for `x` on the line through `points` ([x, y] pairs, x rising), or the nearest end's y
+// outside them: how far to scroll one side to keep up with the other.
+function mapScroll(points, x) {
+  const n = points.length;
+  if (!n) return 0;
+  if (x <= points[0][0]) return points[0][1];
+  if (x >= points[n - 1][0]) return points[n - 1][1];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (points[mid][0] <= x) lo = mid; else hi = mid;
+  }
+  const [x0, y0] = points[lo], [x1, y1] = points[hi];
+  return x1 === x0 ? y0 : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+}
+
 // Notepad's F5: the time, then the date, as a Taiwanese Windows writes them ("下午 03:25 2026/12/4").
 function timeStamp(d) {
   const h = d.getHours(), pad = n => String(n).padStart(2, '0');
@@ -522,10 +610,10 @@ function shortcutOf(e) {
 // settings.keys holds only the commands whose keys were changed, with all their keys.
 const DEFAULT_KEYS = {
   newTab: ['Ctrl+N', 'Ctrl+T'], open: ['Ctrl+O'], save: ['Ctrl+S'], saveAs: ['Ctrl+Shift+S', 'F12'],
-  saveAll: ['Ctrl+Alt+S'], reload: [], print: ['Ctrl+P'], closeTab: ['Ctrl+W', 'Ctrl+F4'], exit: [],
+  saveAll: ['Ctrl+Alt+S'], reload: [], print: ['Ctrl+P'], closeTab: ['Ctrl+W', 'Ctrl+F4'], reopenTab: ['Ctrl+Shift+T'], exit: [],
   find: ['Ctrl+F'], replace: ['Ctrl+H'], findNext: ['F3'], findPrev: ['Shift+F3'], gotoLine: ['Ctrl+G'],
   timeDate: ['F5'], zoomIn: ['Ctrl+Plus', 'Ctrl+Shift+Plus'], zoomOut: ['Ctrl+Minus'], zoomReset: ['Ctrl+0'],
-  wrap: ['Alt+Z'], statusBar: [], settings: [],
+  wrap: ['Alt+Z'], lineNumbers: [], mdPreview: ['Alt+P'], statusBar: [], settings: [],
   nextTab: ['Ctrl+Tab', 'Ctrl+PageDown'], prevTab: ['Ctrl+Shift+Tab', 'Ctrl+PageUp'],
 };
 const MAX_KEYS = 4;  // per command
@@ -614,13 +702,300 @@ function loadState(raw) {
     seen.add(t.id);
     tabs.push({
       id: t.id, path: str(t.path), enc: ENC_RE.test(t.enc) ? t.enc : 'utf8', eol: EOLS[t.eol] ? t.eol : 'crlf',
-      stamp: str(t.stamp), changed: t.changed === true, sel: pair(t.sel), scroll: pair(t.scroll),
+      stamp: str(t.stamp), changed: t.changed === true, sel: pair(t.sel), scroll: pair(t.scroll), preview: t.preview === true,
     });
   }
   const recent = (Array.isArray(s.recent) ? s.recent : []).filter(p => typeof p === 'string' && p).slice(0, 15);
   const maxId = tabs.reduce((m, t) => Math.max(m, Number(t.id.slice(1))), 0);
   const nextId = Math.max(Number.isSafeInteger(s.nextId) ? s.nextId : 1, maxId + 1);
   return { settings, recent, tabs, active: str(s.active), nextId };
+}
+
+// ---- Markdown, for the preview ----
+const MD_EXT = /\.(md|markdown|mdown|mkdn?|mkd)$/i;
+const MD_ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])([ \t]+|$)/;
+const MD_HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const MD_REF = /^ {0,3}\[((?:[^\]\\]|\\.)+)\]:[ \t]*(<[^>\n]*>|\S+)(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/;
+const MD_DELIM = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+function isMarkdown(path) { return MD_EXT.test(path); }
+function escHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+// Markdown as HTML: CommonMark's usual parts plus GitHub's tables, task lists, ~~strikethrough~~
+// and bare links. HTML in the text shows as text, except comments (dropped) and a few plain inline
+// tags. Every block carries data-line, the line it starts on (from 0), to scroll along with the text.
+function renderMarkdown(text) {
+  const lines = text.replace(/[]/g, '�').split('\n').map(mdDetab);
+  return mdBlocks(lines, 0, { refs: mdRefs(lines), slugs: new Map() }, false);
+}
+
+// The tabs of a line's indent as spaces (to the next multiple of 4).
+function mdDetab(line) {
+  const m = /^[ \t]+/.exec(line);
+  if (!m || !m[0].includes('\t')) return line;
+  let col = 0;
+  for (const c of m[0]) col = c === '\t' ? col + 4 - col % 4 : col + 1;
+  return ' '.repeat(col) + line.slice(m[0].length);
+}
+
+function mdLabel(s) { return s.trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+// The link reference definitions ("[label]: url 'title'") outside code blocks, first one wins.
+function mdRefs(lines) {
+  const refs = new Map();
+  let fence = '';
+  for (const line of lines) {
+    const f = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = '';
+      continue;
+    }
+    if (f) { fence = f[1]; continue; }
+    const m = MD_REF.exec(line);
+    if (m && !refs.has(mdLabel(m[1]))) refs.set(mdLabel(m[1]), { href: m[2].replace(/^<|>$/g, ''), title: m[3] || m[4] || m[5] || '' });
+  }
+  return refs;
+}
+
+// Whether a line starts a block that ends a paragraph.
+function mdBlockStart(l) {
+  return /^ {0,3}(#{1,6}([ \t]|$)|`{3,}|~{3,}|>|<!--)/.test(l) || MD_HR.test(l) || /^ {0,3}([-*+]|1[.)])[ \t]+\S/.test(l);
+}
+
+// The blocks of `lines` (lines[0] being line `base` of the text). In a tight list item (`tight`)
+// paragraphs go without <p>.
+function mdBlocks(lines, base, ctx, tight) {
+  const n = lines.length;
+  let html = '', i = 0, m;
+  while (i < n) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    const at = ` data-line="${base + i}"`;
+    if ((m = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line)) && !(m[2][0] === '`' && m[3].includes('`'))) {
+      const close = new RegExp(`^ {0,3}${m[2][0]}{${m[2].length},}[ \\t]*$`), indent = new RegExp(`^ {0,${m[1].length}}`);
+      const body = [];
+      for (i++; i < n && !close.test(lines[i]); i++) body.push(lines[i].replace(indent, ''));
+      i++;
+      const lang = m[3].trim().split(/\s+/)[0];
+      html += `<pre${at}><code${lang ? ` class="language-${escHtml(lang)}"` : ''}>${escHtml(body.join('\n'))}</code></pre>`;
+    } else if ((m = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/.exec(line))) {
+      html += mdHeading(m[1].length, (m[2] || '').replace(/(^|[ \t]+)#+$/, '').trim(), at, ctx);
+      i++;
+    } else if (MD_HR.test(line)) {
+      html += `<hr${at}>`;
+      i++;
+    } else if (/^ {0,3}<!--/.test(line)) {
+      while (i < n && !lines[i].includes('-->')) i++;
+      i++;
+    } else if (/^ {0,3}>/.test(line)) {
+      const start = i, inner = [];
+      for (; i < n; i++) {
+        const l = lines[i];
+        if (/^ {0,3}>/.test(l)) inner.push(l.replace(/^ {0,3}> ?/, ''));
+        else if (l.trim() && inner[inner.length - 1].trim() && !mdBlockStart(l)) inner.push(l);  // a paragraph's lazy continuation
+        else break;
+      }
+      html += `<blockquote${at}>${mdBlocks(inner, base + start, ctx, false)}</blockquote>`;
+    } else if (MD_ITEM.test(line)) {
+      const list = mdList(lines, i, base, ctx);
+      html += list.html;
+      i = list.end;
+    } else if (line.includes('|') && i + 1 < n && MD_DELIM.test(lines[i + 1]) && mdCells(line).length === mdCells(lines[i + 1]).length) {
+      const aligns = mdCells(lines[i + 1]).map(c => /^:-+:$/.test(c) ? 'center' : c[0] === ':' ? 'left' : c.endsWith(':') ? 'right' : '');
+      const row = (cells, tag) => '<tr>' + aligns.map((a, k) =>
+        `<${tag}${a ? ` style="text-align:${a}"` : ''}>${mdInline(cells[k] || '', ctx)}</${tag}>`).join('') + '</tr>';
+      const head = row(mdCells(line), 'th');
+      let rows = '';
+      for (i += 2; i < n && lines[i].trim() && !mdBlockStart(lines[i]); i++) rows += row(mdCells(lines[i]), 'td');
+      html += `<table${at}><thead>${head}</thead>${rows && `<tbody>${rows}</tbody>`}</table>`;
+    } else if (/^ {4}/.test(line)) {
+      const body = [];
+      for (; i < n && (/^ {4}/.test(lines[i]) || !lines[i].trim()); i++) body.push(lines[i].slice(4));
+      while (!body[body.length - 1].trim()) body.pop();
+      html += `<pre${at}><code>${escHtml(body.join('\n'))}</code></pre>`;
+    } else if (MD_REF.test(line)) {
+      i++;
+    } else {
+      const para = [];
+      let level = 0;
+      for (; i < n && lines[i].trim(); i++) {
+        const l = lines[i];
+        if (para.length) {
+          if (/^ {0,3}=+[ \t]*$/.test(l)) { level = 1; i++; break; }
+          if (/^ {0,3}-+[ \t]*$/.test(l)) { level = 2; i++; break; }
+          if (mdBlockStart(l)) break;
+        }
+        para.push(l.replace(/^[ \t]+/, ''));
+      }
+      const body = para.join('\n').replace(/[ \t]+$/, '');
+      html += level ? mdHeading(level, body, at, ctx) : tight ? mdInline(body, ctx) : `<p${at}>${mdInline(body, ctx)}</p>`;
+    }
+  }
+  return html;
+}
+
+// A heading, with an id made from its text as GitHub makes them (for #links), kept apart from the page's own ids.
+function mdHeading(level, text, at, ctx) {
+  const inner = mdInline(text, ctx);
+  const plain = inner.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"' })[e]);
+  let id = plain.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
+  const seen = ctx.slugs.get(id) || 0;
+  ctx.slugs.set(id, seen + 1);
+  if (seen) id += '-' + seen;
+  return `<h${level}${at} id="md-${escHtml(id)}">${inner}</h${level}>`;
+}
+
+// The list that starts at line i: its HTML, and the line after it.
+function mdList(lines, i, base, ctx) {
+  const n = lines.length, first = MD_ITEM.exec(lines[i]);
+  const ordered = /\d/.test(first[2]), kind = first[2].slice(-1);
+  const items = [];
+  let loose = false, gap = false;
+  while (i < n) {
+    const m = MD_ITEM.exec(lines[i]);
+    if (!m || /\d/.test(m[2]) !== ordered || m[2].slice(-1) !== kind || MD_HR.test(lines[i])) break;
+    if (gap) loose = true;  // a blank line between items
+    const indent = m[1].length + m[2].length + (m[3].length > 4 || !m[3] ? 1 : m[3].length);
+    const body = [lines[i].slice(indent)], line = i;
+    let blank = false;
+    for (i++; i < n; i++) {
+      const l = lines[i];
+      if (!l.trim()) { body.push(''); blank = true; continue; }
+      if (l.length - l.trimStart().length >= indent) {
+        if (blank) loose = true;  // a blank line between the item's blocks
+        body.push(l.slice(indent));
+        blank = false;
+        continue;
+      }
+      if (!blank && !mdBlockStart(l) && !MD_ITEM.test(l)) { body.push(l.trimStart()); continue; }  // lazy continuation
+      break;
+    }
+    while (body.length > 1 && !body[body.length - 1].trim()) body.pop();
+    items.push({ body, line });
+    gap = blank;
+  }
+  let html = '';
+  for (const it of items) {
+    let body = it.body, box = '';
+    const task = /^\[([ xX])\](?:[ \t]+|$)/.exec(body[0]);
+    if (task) {
+      box = `<input type="checkbox" disabled${task[1] === ' ' ? '' : ' checked'}>`;
+      body = [body[0].slice(task[0].length), ...body.slice(1)];
+    }
+    let inner = mdBlocks(body, base + it.line, ctx, !loose);
+    if (box) inner = inner.startsWith('<p') ? inner.replace('>', '>' + box) : box + inner;
+    html += `<li${box ? ' class="task"' : ''} data-line="${base + it.line}">${inner}</li>`;
+  }
+  const tag = ordered ? 'ol' : 'ul', start = ordered ? parseInt(first[2], 10) : 1;
+  return { html: `<${tag} data-line="${base + items[0].line}"${start !== 1 ? ` start="${start}"` : ''}>${html}</${tag}>`, end: i };
+}
+
+// A table row's cells.
+function mdCells(line) {
+  let s = line.trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  return s.split(/(?<!\\)\|/).map(c => c.trim());
+}
+
+// Inline Markdown (code, links, emphasis…) as HTML. Pieces already done are held aside as
+// <n> while the rest is escaped and its emphasis worked out.
+function mdInline(src, ctx) {
+  const held = [];
+  const hold = html => '' + (held.push(html) - 1) + '';
+  const at = (re, i) => { re.lastIndex = i; return re.exec(src); };
+  let out = '', m;
+  for (let i = 0; i < src.length;) {
+    const c = src[i];
+    if (c === '\\' && src[i + 1] === '\n') { out += hold('<br>') + '\n'; i += 2; continue; }
+    if (c === '\\' && /[!-\/:-@[-`{-~]/.test(src[i + 1] || '')) { out += hold(escHtml(src[i + 1])); i += 2; continue; }
+    if (c === ' ' && (m = at(/ +\n/y, i))) { out += (m[0].length > 2 ? hold('<br>') : '') + '\n'; i += m[0].length; continue; }
+    if (c === '`') {
+      const run = at(/`+/y, i)[0], close = /`+/g;
+      close.lastIndex = i + run.length;
+      while ((m = close.exec(src)) && m[0].length !== run.length);
+      if (m) {
+        let code = src.slice(i + run.length, m.index).replace(/\n/g, ' ');
+        if (/^ .*[^ ].* $/s.test(code)) code = code.slice(1, -1);
+        out += hold('<code>' + escHtml(code) + '</code>');
+        i = m.index + run.length;
+      } else {
+        out += run;
+        i += run.length;
+      }
+      continue;
+    }
+    if (c === '!' && src[i + 1] === '[' && (m = mdLink(src, i + 1, ctx))) { out += hold(mdImage(m)); i = m.end; continue; }
+    if (c === '[' && (m = mdLink(src, i, ctx))) { out += hold(mdAnchor(m.href, m.title, mdInline(m.text, ctx))); i = m.end; continue; }
+    if (c === '<') {
+      if ((m = at(/<!--[\s\S]*?-->/y, i))) { i += m[0].length; continue; }
+      if ((m = at(/<([a-z][a-z\d+.-]{1,31}:[^\s<>]*)>/iy, i))) { out += hold(mdAnchor(m[1], '', escHtml(m[1]))); i += m[0].length; continue; }
+      if ((m = at(/<([^\s@<>\\]+@[^\s@<>\\]+)>/y, i))) { out += hold(mdAnchor('mailto:' + m[1], '', escHtml(m[1]))); i += m[0].length; continue; }
+      if ((m = at(/<\/?(?:b|i|s|u|em|strong|code|kbd|sub|sup|mark|del|ins|small|br)[ \t]*\/?>/iy, i))) {
+        out += hold(m[0].toLowerCase().replace(/[ \t]/g, ''));
+        i += m[0].length;
+        continue;
+      }
+    }
+    if (c === '&' && (m = at(/&(?:#\d{1,7}|#[xX][\da-fA-F]{1,6}|[A-Za-z][A-Za-z\d]{1,31});/y, i))) { out += hold(m[0]); i += m[0].length; continue; }
+    if ((c === 'h' || c === 'w') && !/[\w@.\/-]/.test(src[i - 1] || '') && (m = at(/(?:https?:\/\/|www\.)[^\s<]*[^\s<?!.,:;*_~'"]/y, i))) {
+      let url = m[0];  // a ) closes it only when it opens one too: "(see http://x.y/a)"
+      while (url.endsWith(')') && url.split(')').length > url.split('(').length) url = url.slice(0, -1).replace(/[?!.,:;*_~'"]+$/, '');
+      out += hold(mdAnchor(url.startsWith('www.') ? 'http://' + url : url, '', escHtml(url)));
+      i += url.length;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return mdEmphasis(escHtml(out)).replace(/(\d+)/g, (_, k) => held[k]);
+}
+
+// **strong**, __strong__, *em*, _em_ and ~~struck~~ in escaped text; _ only between non-word characters.
+function mdEmphasis(s) {
+  return s
+    .replace(/\*\*(?=[^\s*])([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\p{L}\p{N}_])__(?=[^\s_])([\s\S]*?\S)__(?![\p{L}\p{N}_])/gu, '$1<strong>$2</strong>')
+    .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>')
+    .replace(/\*(?=[^\s*])([\s\S]*?[^\s*])\*/g, '<em>$1</em>')
+    .replace(/(^|[^\p{L}\p{N}_])_(?=[^\s_])([\s\S]*?[^\s_])_(?![\p{L}\p{N}_])/gu, '$1<em>$2</em>');
+}
+
+// A link at src[i]: "[text](url 'title')", "[text][label]" or "[label]". { text, href, title, end } or null.
+function mdLink(src, i, ctx) {
+  let depth = 0, j = i;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (c === '\\') j++;
+    else if (c === '[') depth++;
+    else if (c === ']' && !--depth) break;
+  }
+  if (j >= src.length) return null;
+  const text = src.slice(i + 1, j);
+  const inline = /\([ \t\n]*(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*))(?:[ \t\n]+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t\n]*\)/y;
+  inline.lastIndex = j + 1;
+  let m = inline.exec(src);
+  if (m) return { text, href: mdUnescape(m[1] !== undefined ? m[1] : m[2]), title: m[3] ? mdUnescape(m[3].slice(1, -1)) : '', end: inline.lastIndex };
+  const ref = /\[((?:[^[\]\\]|\\.)*)\]/y;
+  ref.lastIndex = j + 1;
+  m = ref.exec(src);
+  const def = ctx.refs.get(mdLabel(m && m[1].trim() ? m[1] : text));
+  return def ? { text, href: def.href, title: def.title, end: m ? ref.lastIndex : j + 1 } : null;
+}
+
+function mdUnescape(s) { return s.replace(/\\([!-\/:-@[-`{-~])/g, '$1'); }
+
+// A link, or just its text when the address is of a kind that shouldn't open from here (javascript: …).
+function mdAnchor(href, title, inner) {
+  const h = href.trim();
+  if (!h || (/^[a-z][a-z\d+.-]*:/i.test(h) && !/^(https?|mailto):/i.test(h))) return inner;
+  return `<a href="${escHtml(h)}" title="${escHtml(title || h)}">${inner}</a>`;
+}
+
+// An image shows only when it is in the text itself (data:): the app reads no other files and doesn't go online.
+function mdImage(l) {
+  if (/^data:image\/(png|jpe?g|gif|webp|bmp);/i.test(l.href)) return `<img src="${escHtml(l.href)}" alt="${escHtml(l.text)}">`;
+  return `<span class="md-img" title="${escHtml(l.href)}"><i class="ico">&#xE8B9;</i> ${escHtml(l.text || baseName(l.href) || '圖片')}</span>`;
 }
 
 // ---------- page ----------
@@ -695,10 +1070,16 @@ function makeTab({ id = '', path = '', text = '', enc = '', eol = '', stamp = ''
     edited: false,  // typed in since saved: what tells a tab without `saved` it has changes
     dirty: false, changed: false,  // changed: encoding or line ends chosen anew, so saving changes the file
     buffered: false, loading: false, notice: null, newStamp: '', sel: [0, 0], scroll: [0, 0], bufTimer: 0,
+    preview: false,  // the Markdown preview is on beside it
   };
   t.dirty = isDirty(t);
   ta.addEventListener('input', () => onEdit(t));
-  ta.addEventListener('scroll', () => { if (t === active && !backdrop.hidden) syncBackdrop(); });
+  ta.addEventListener('scroll', () => {
+    if (t !== active) return;
+    if (!backdrop.hidden) syncBackdrop();
+    scheduleView();
+    if (t.preview && scrollLead === 'editor') scheduleSync();
+  });
   ta.addEventListener('keydown', e => {
     if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {  // a tab character, not the next control
       e.preventDefault();
@@ -710,7 +1091,7 @@ function makeTab({ id = '', path = '', text = '', enc = '', eol = '', stamp = ''
     e.preventDefault();
     zoomBy(e.deltaY < 0 ? 10 : -10);
   }, { passive: false });
-  for (const ev of ['keyup', 'pointerup', 'select', 'focus']) ta.addEventListener(ev, scheduleStatus);
+  for (const ev of ['keyup', 'pointerup', 'select', 'focus']) ta.addEventListener(ev, scheduleView);
   tabs.splice(at, 0, t);
   return t;
 }
@@ -737,7 +1118,8 @@ function activate(t, focus = true) {
   t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   renderNotice();
   updateTitle();
-  updateStatus();
+  renderPreview();
+  updateView();
   if (find.open) renderFind();
   saveState();
 }
@@ -751,14 +1133,23 @@ function captureView(t) {
 
 function onEdit(t) {
   t.edited = true;
+  lastEdit = performance.now();
   updateDirty(t);
   scheduleBuffer(t);
   if (!t.path) updateTabEl(t);  // its name is its first line
   if (t === active) {
-    scheduleStatus();
+    scheduleView();
     if (!t.path) updateTitle();
     if (find.open) scheduleFind();
+    if (t.preview) schedulePreview();
   }
+}
+
+// The text of a tab was put in anew (a load or a reload), not typed.
+function textReplaced(t) {
+  if (t !== active) return;
+  scheduleView();
+  if (t.preview) schedulePreview();
 }
 
 function updateDirty(t) {
@@ -780,7 +1171,7 @@ function markSaved(t, text) {
   t.notice = null;
   writeBuffer(t);
   updateTabEl(t);
-  if (t === active) { updateTitle(); renderNotice(); updateStatus(); }
+  if (t === active) { updateTitle(); renderNotice(); updateView(); }
 }
 
 // Puts new text in a tab (a reload): this can't be undone, as in Notepad.
@@ -790,6 +1181,7 @@ function setText(t, text) {
   ta.setSelectionRange(Math.min(sel[0], text.length), Math.min(sel[1], text.length));
   ta.scrollTop = top;
   if (t === active && find.open) renderFind();
+  textReplaced(t);
 }
 
 async function closeTab(t) {
@@ -804,6 +1196,7 @@ async function closeTab(t) {
 function removeTab(t, byUser = true) {
   const i = tabs.indexOf(t);
   if (i < 0) return;
+  if (byUser) rememberClosed(t, i);
   tabs.splice(i, 1);
   clearTimeout(t.bufTimer);
   t.ta.remove();
@@ -825,6 +1218,32 @@ function removeTab(t, byUser = true) {
 async function closeOthers(keep, onlyRight) {
   const list = onlyRight ? tabs.slice(tabs.indexOf(keep) + 1) : tabs.filter(t => t !== keep);
   for (const t of list) if (!(await closeTab(t))) break;
+}
+
+// The tabs the user closed, last on top, each enough to bring it back as it was: its text too when
+// it had unsaved changes (even ones the user chose not to save). Kept until the window closes.
+const closedTabs = [];
+const CLOSED_MAX = 20;
+
+function rememberClosed(t, at) {
+  if (t.loading || (!t.path && !t.ta.value)) return;
+  captureView(t);
+  closedTabs.push({
+    at, text: t.dirty || !t.path ? t.ta.value : undefined,
+    s: { id: t.id, path: t.path, enc: t.enc, eol: t.eol, stamp: t.stamp, changed: t.changed, sel: t.sel, scroll: t.scroll, preview: t.preview },
+  });
+  if (closedTabs.length > CLOSED_MAX) closedTabs.shift();
+}
+
+function reopenTab() {
+  const c = closedTabs.pop();
+  if (!c) return;
+  const open = c.s.path && tabs.find(t => samePath(t.path, c.s.path));  // opened again meanwhile
+  if (open) { activate(open); return; }
+  const t = restoreTab(c.s, c.text, Math.min(c.at, tabs.length));
+  if (!t) return;
+  writeBuffer(t);
+  activate(t);
 }
 
 // Asks about a tab's unsaved changes: true once it is saved or the user lets them go.
@@ -910,6 +1329,7 @@ function tabMenu(t) {
     { label: '關閉索引標籤', key: keyHint('closeTab'), run: () => closeTab(t) },
     { label: '關閉其他索引標籤', disabled: tabs.length < 2, run: () => closeOthers(t, false) },
     { label: '關閉右側的索引標籤', disabled: i === tabs.length - 1, run: () => closeOthers(t, true) },
+    item('reopenTab'),
     '-',
     { label: '複製檔案路徑', disabled: !t.path, run: () => send('copy', t.path) },
     { label: '開啟檔案位置', disabled: !t.path, run: () => send('reveal', t.path) },
@@ -938,7 +1358,9 @@ function writeState() {
   const keep = S.settings.restore ? tabs.filter(t => t.path || t.ta.value) : [];
   send('state', JSON.stringify({
     settings: S.settings, recent: S.recent, active: active ? active.id : '', nextId,
-    tabs: keep.map(t => ({ id: t.id, path: t.path, enc: t.enc, eol: t.eol, stamp: t.stamp, changed: t.changed, sel: t.sel, scroll: t.scroll })),
+    tabs: keep.map(t => ({
+      id: t.id, path: t.path, enc: t.enc, eol: t.eol, stamp: t.stamp, changed: t.changed, sel: t.sel, scroll: t.scroll, preview: t.preview,
+    })),
   }));
 }
 
@@ -1007,8 +1429,10 @@ function init(d) {
   activate(target);
 }
 
-function restoreTab(s, buffer) {
-  const base = { id: s.id, path: s.path, enc: s.enc, eol: s.eol, stamp: s.stamp };
+// A tab from the session (or one closed and opened again): with `buffer`, its unsaved text.
+// Returns the tab, or nothing for an untitled one without text.
+function restoreTab(s, buffer, at = tabs.length) {
+  const base = { id: s.id, path: s.path, enc: s.enc, eol: s.eol, stamp: s.stamp, at };
   let t;
   if (buffer !== undefined) {  // it had unsaved changes
     t = makeTab({ ...base, text: buffer, saved: s.path ? null : '' });
@@ -1031,11 +1455,13 @@ function restoreTab(s, buffer) {
     t = makeTab(base);
     loadTab(t, s.enc);
   } else {
-    return;
+    return null;
   }
   t.sel = s.sel;
   t.scroll = s.scroll;
+  t.preview = s.preview;
   t.ta.setSelectionRange(s.sel[0], s.sel[1]);
+  return t;
 }
 
 async function loadTab(t, enc) {
@@ -1060,6 +1486,7 @@ async function loadTab(t, enc) {
   t.ta.setSelectionRange(sel[0], sel[1]);
   if (t === active) { t.ta.scrollTop = scroll[0]; t.ta.scrollLeft = scroll[1]; }
   else t.scroll = scroll;
+  textReplaced(t);
 }
 
 // ---- opening and saving files ----
@@ -1092,11 +1519,13 @@ function openFileData(f, show = true) {
   return t;
 }
 
-async function openPath(path) {
+// A file from 最近開啟的檔案 (`recent`) or a link in the preview.
+async function openPath(path, recent = true) {
   const open = tabs.find(t => samePath(t.path, path));
   if (open) return activate(open);
   const f = await call('read', path, 'auto');
   if (f.missing) {
+    if (!recent) { toast(`找不到「${path}」。`); return; }
     S.recent = S.recent.filter(p => !samePath(p, path));
     saveState();
     toast(`找不到「${baseName(path)}」，已從最近開啟的檔案移除。`);
@@ -1143,7 +1572,7 @@ async function save(t, as = false) {
     t.stamp = r.stamp;
     markSaved(t, text);
     addRecent(r.path);
-    if (t === active) { updateStatus(); updateTitle(); }
+    if (t === active) { updateStatus(); updateTitle(); renderPreview(); }  // saved as .md: the preview button shows
     saveState();
     return true;
   }
@@ -1287,7 +1716,7 @@ async function gotoLine() {
   const p = lineStart(ta.value, Number(v.trim()));
   ta.focus({ preventScroll: true });
   ta.setSelectionRange(p, p);  // a focused textarea scrolls to its selection
-  scheduleStatus();
+  scheduleView();
 }
 
 function printActive() {
@@ -1321,7 +1750,10 @@ function applySettings() {
   editors.classList.toggle('nowrap', !st.wrap);
   $('status').hidden = !st.statusBar;
   for (const t of tabs) t.ta.spellcheck = st.spellcheck;
-  updateStatus();
+  linesStale = true;  // the font, wrapping or line numbers changed: lines sit elsewhere
+  gutterWidth = '';
+  updateView();
+  scheduleSync();
   if (find.open) renderFind();
   updateKeyTips();
 }
@@ -1336,12 +1768,13 @@ function setSetting(key, value) {
 function zoomBy(d) { setZoom(clamp(S.settings.zoom + d, ZOOM_MIN, ZOOM_MAX)); }
 function setZoom(z) { if (z !== S.settings.zoom) setSetting('zoom', z); }
 
-// ---- status bar ----
-let statusFrame = 0;
-function scheduleStatus() {
-  if (!statusFrame) statusFrame = requestAnimationFrame(() => { statusFrame = 0; updateStatus(); });
+// ---- status bar and line numbers: what follows the cursor and the scrolling ----
+let viewFrame = 0;
+function scheduleView() {
+  if (!viewFrame) viewFrame = requestAnimationFrame(() => { viewFrame = 0; updateView(); });
 }
-document.addEventListener('selectionchange', () => { if (active && document.activeElement === active.ta) scheduleStatus(); });
+function updateView() { updateStatus(); renderGutter(); }
+document.addEventListener('selectionchange', () => { if (active && document.activeElement === active.ta) scheduleView(); });
 
 function updateStatus() {
   const t = active;
@@ -1358,6 +1791,206 @@ function updateStatus() {
   $('st-eol').textContent = EOLS[t.eol];
   $('st-enc').textContent = encodingLabel(t.enc, S.acp);
 }
+
+// ---- where the lines are: #mirror holds the active tab's text, laid out as its textarea lays it out ----
+const mirror = $('mirror'), gutter = $('gutter'), lineRange = document.createRange();
+const LINES_LAZY = 5e5;  // past this many characters, lines are measured again only once typing pauses
+const lines = { t: null, text: null, width: 0, starts: [0], ys: [], node: null, pad: 0, rowH: 0 };
+let linesStale = true, linesTimer = 0, lastEdit = 0;
+
+// Brings #mirror up to date with tab t. False (trying again soon) while typing goes on in a very
+// large text, where laying it all out again after each key would slow the typing down.
+function linesReady(t) {
+  const ta = t.ta, text = ta.value, width = ta.clientWidth;
+  if (!linesStale && lines.t === t && lines.text === text && lines.width === width) return true;
+  if (text.length > LINES_LAZY && performance.now() - lastEdit < 300) {
+    clearTimeout(linesTimer);
+    linesTimer = setTimeout(() => { scheduleView(); scheduleSync(); }, 320);
+    return false;
+  }
+  linesStale = false;
+  const cs = getComputedStyle(ta);
+  Object.assign(lines, { t, text, width, starts: lineStarts(text), ys: [], pad: parseFloat(cs.paddingTop), rowH: parseFloat(cs.lineHeight) });
+  mirror.style.width = width + 'px';
+  mirror.style.height = ta.clientHeight + 'px';
+  mirror.textContent = text + ' ';  // the space: a last empty line still has a character to measure
+  lines.node = mirror.firstChild;
+  return true;
+}
+
+// The middle of line i's first row, from the top of the text (scrolled to the top). Its first
+// character tells: Edge gives a line break its row too, so empty lines work the same.
+function lineY(i) {
+  let y = lines.ys[i];
+  if (y === undefined) {
+    const s = lines.starts[i], c = lines.text.charCodeAt(s);
+    lineRange.setStart(lines.node, s);
+    lineRange.setEnd(lines.node, s + (c >= 0xD800 && c < 0xDC00 ? 2 : 1));
+    const r = lineRange.getClientRects()[0] || lineRange.getBoundingClientRect();
+    y = lines.ys[i] = (r.top + r.bottom) / 2 - mirror.getBoundingClientRect().top;
+  }
+  return y;
+}
+
+// The line at height y, with how far on to the next as a fraction (12.5: halfway from line 12 to 13).
+function lineAt(y) {
+  const n = lines.starts.length;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (lineY(mid) <= y) lo = mid; else hi = mid - 1;
+  }
+  const y0 = lineY(lo), y1 = lo + 1 < n ? lineY(lo + 1) : y0 + lines.rowH;
+  return lo + clamp((y - y0) / Math.max(1, y1 - y0), 0, 1);
+}
+
+// The height of a line as lineAt gives it.
+function lineYAt(pos) {
+  const n = lines.starts.length, i = clamp(Math.floor(pos), 0, n - 1);
+  const y0 = lineY(i), y1 = i + 1 < n ? lineY(i + 1) : y0 + lines.rowH;
+  return y0 + (y1 - y0) * clamp(pos - i, 0, 1);
+}
+
+// Line numbers beside the lines in view; the cursor's line stands out. A wrapped line has its
+// number on its first row only.
+let gutterWidth = '';
+function renderGutter() {
+  const t = active, on = !!t && S.settings.lineNumbers;
+  gutter.hidden = !on;
+  if (!on) {
+    gutterWidth = '';
+    if (editors.style.getPropertyValue('--gutter') !== '0px') editors.style.setProperty('--gutter', '0px');
+    return;
+  }
+  if (!linesReady(t)) return;
+  const width = String(Math.max(lines.starts.length, 10)).length + 'ch';  // room for the last number
+  if (width !== gutterWidth) {
+    gutterWidth = width;
+    gutter.style.width = `calc(${width} + 16px)`;
+    editors.style.setProperty('--gutter', gutter.offsetWidth + 'px');
+    if (!linesReady(t)) return;  // the text is narrower now: it may wrap elsewhere
+  }
+  const ta = t.ta, top = ta.scrollTop, h = ta.clientHeight, n = lines.starts.length, half = lines.rowH / 2;
+  const caret = lineIndex(lines.starts, ta.selectionDirection === 'backward' ? ta.selectionStart : ta.selectionEnd);
+  let html = '';
+  for (let i = Math.floor(lineAt(top)); i < n; i++) {
+    const y = lineY(i) - half - top;
+    if (y > h) break;
+    html += `<div${i === caret ? ' class="cur"' : ''} style="top:${y.toFixed(1)}px">${i + 1}</div>`;
+  }
+  gutter.innerHTML = html;
+}
+
+gutter.addEventListener('wheel', e => {  // the numbers scroll the text, as the text itself does
+  if (!active) return;
+  e.preventDefault();
+  if (e.ctrlKey) zoomBy(e.deltaY < 0 ? 10 : -10);
+  else active.ta.scrollTop += e.deltaMode === 1 ? e.deltaY * lines.rowH : e.deltaY;
+}, { passive: false });
+
+// ---- Markdown preview: beside the text, for the tabs that have it on ----
+const preview = $('preview'), previewBtn = $('preview-btn');
+const PREVIEW_MAX = 1e6;  // past this many characters the preview isn't drawn
+let previewOf = null, previewText = '', previewTimer = 0;
+
+function togglePreview() {
+  active.preview = !active.preview;
+  renderPreview();
+  if (!active.preview) active.ta.focus({ preventScroll: true });
+  saveState();
+}
+
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 150);
+}
+
+// Shows or hides the preview for the active tab, and draws it again when the text changed. Its
+// button shows for Markdown files (and wherever the preview is on).
+function renderPreview() {
+  clearTimeout(previewTimer);
+  const t = active, show = !!t && t.preview;
+  previewBtn.hidden = !t || !(show || isMarkdown(t.path));
+  previewBtn.setAttribute('aria-pressed', show);
+  preview.hidden = !show;
+  if (!show) {
+    if (previewOf) { preview.textContent = ''; previewOf = null; previewText = ''; }
+    return;
+  }
+  const text = t.ta.value;
+  if (previewOf === t && previewText === text) return;
+  previewOf = t;
+  previewText = text;
+  preview.innerHTML = text.length > PREVIEW_MAX
+    ? `<p class="md-note">內容超過 ${PREVIEW_MAX.toLocaleString()} 個字元，不顯示預覽。</p>` : renderMarkdown(text);
+  scheduleSync('editor');
+}
+
+// Scrolling: the side last scrolled, clicked or typed in leads, the other follows it.
+let scrollLead = 'editor', syncFrame = 0, syncFrom = 'editor';
+for (const ev of ['pointerdown', 'wheel', 'keydown']) {
+  addEventListener(ev, e => {
+    scrollLead = e.target instanceof Element && e.target.closest('#preview') ? 'preview' : 'editor';
+  }, { capture: true, passive: true });
+}
+function scheduleSync(from = scrollLead) {
+  syncFrom = from;
+  if (!syncFrame) syncFrame = requestAnimationFrame(() => { syncFrame = 0; syncScroll(syncFrom); });
+}
+
+// Scrolls the side that follows to show what the leading one shows at its top. Each block of the
+// preview knows the line it starts on; between them, and between lines, it goes in proportion.
+function syncScroll(from) {
+  const t = active;
+  if (!t || !t.preview || preview.hidden || !linesReady(t)) return;
+  const ta = t.ta, n = lines.starts.length, at = lines.pad + lines.rowH / 2;
+  const taMax = ta.scrollHeight - ta.clientHeight, pvMax = preview.scrollHeight - preview.clientHeight;
+  const pvPad = parseFloat(getComputedStyle(preview).paddingTop);
+  const points = [];  // [line, the preview's scroll that puts that line's block at the top]
+  for (const el of preview.querySelectorAll('[data-line]')) {
+    const line = Number(el.dataset.line);
+    if (points.length && line <= points[points.length - 1][0]) continue;
+    if (!points.length && line > 0) points.push([0, 0]);
+    points.push([line, el.offsetTop - pvPad]);
+  }
+  if (!points.length || points[points.length - 1][0] < n) points.push([n, pvMax]);
+  if (from === 'editor') {
+    preview.scrollTop = ta.scrollTop <= 0 ? 0 : ta.scrollTop >= taMax - 1 ? pvMax : mapScroll(points, lineAt(ta.scrollTop + at));
+  } else {
+    const back = [];  // the other way round, the preview's scroll rising
+    for (const [line, y] of points) if (!back.length || y > back[back.length - 1][0]) back.push([y, line]);
+    ta.scrollTop = preview.scrollTop <= 0 ? 0 : preview.scrollTop >= pvMax - 1 ? taMax : lineYAt(mapScroll(back, preview.scrollTop)) - at;
+  }
+}
+
+preview.addEventListener('scroll', () => { if (scrollLead === 'preview') scheduleSync('preview'); });
+preview.addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  zoomBy(e.deltaY < 0 ? 10 : -10);
+}, { passive: false });
+
+// Links: #heading scrolls the preview; web and mail links go to the default browser or mail app;
+// others are files next to this one, opened in a tab.
+preview.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a) return;
+  e.preventDefault();
+  const href = a.getAttribute('href');
+  const decode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  if (href.startsWith('#')) {
+    const target = document.getElementById('md-' + decode(href.slice(1)).toLowerCase());
+    if (target && preview.contains(target)) preview.scrollTop = target.offsetTop - parseFloat(getComputedStyle(preview).paddingTop);
+  } else if (/^(https?:|mailto:)/i.test(href)) {
+    send('link', href);
+  } else if (!active.path) {
+    toast('這個索引標籤還沒存成檔案，相對路徑的連結無從找起。');
+  } else {
+    const rel = decode(href.replace(/[?#].*$/, ''));
+    if (rel) openPath(resolvePath(dirName(active.path), rel), false);
+  }
+});
+preview.addEventListener('auxclick', e => { if (e.target.closest('a')) e.preventDefault(); });
 
 function encodingMenu() {
   const t = active;
@@ -1454,7 +2087,7 @@ function showMatch(s, e, moving) {
     ta.setSelectionRange(s, e);
     if (back && back !== ta && back !== document.body) back.focus({ preventScroll: true });
   }
-  scheduleStatus();
+  scheduleView();
 }
 
 let findTimer = 0;
@@ -1558,6 +2191,8 @@ new ResizeObserver(() => {
   if (editorsSize) closeMenus();  // not for the first call, which comes on its own
   editorsSize = size;
   if (find.open) renderFind();
+  scheduleView();  // the text may wrap elsewhere: the line numbers move
+  scheduleSync();
 }).observe(editors);
 
 // ---- commands, menus, keys ----
@@ -1571,6 +2206,7 @@ const COMMANDS = {
   reload: { label: '重新載入', run: () => reload(active), disabled: () => !active.path },
   print: { label: '列印…', run: printActive },
   closeTab: { label: '關閉索引標籤', run: () => closeTab(active) },
+  reopenTab: { label: '重新開啟關閉的索引標籤', run: reopenTab, disabled: () => !closedTabs.length },
   exit: { label: '結束', run: requestClose },
   undo: { label: '復原', key: 'Ctrl+Z', run: () => editCommand('undo') },
   redo: { label: '取消復原', key: 'Ctrl+Y', run: () => editCommand('redo') },
@@ -1590,6 +2226,8 @@ const COMMANDS = {
   zoomReset: { label: '還原預設縮放', run: () => setZoom(100) },
   statusBar: { label: '狀態列', checked: () => S.settings.statusBar, run: () => setSetting('statusBar', !S.settings.statusBar) },
   wrap: { label: '自動換行', checked: () => S.settings.wrap, run: () => setSetting('wrap', !S.settings.wrap) },
+  lineNumbers: { label: '行號', checked: () => S.settings.lineNumbers, run: () => setSetting('lineNumbers', !S.settings.lineNumbers) },
+  mdPreview: { label: 'Markdown 預覽', checked: () => !!active && active.preview, run: togglePreview },
   font: { label: '字型…', run: () => openSettings() },
   // No Ctrl+, for settings by default: the Bopomofo IME takes it for a full-width comma.
   settings: { label: '設定…', run: () => openSettings() },
@@ -1626,7 +2264,7 @@ const MENUS = {
   file: () => [
     item('newTab'), item('open'), { label: '最近開啟的檔案', sub: recentMenu }, '-',
     item('save'), item('saveAs'), item('saveAll'), item('reload'), '-',
-    item('print'), '-', item('closeTab'), item('exit'),
+    item('print'), '-', item('closeTab'), item('reopenTab'), item('exit'),
   ],
   edit: () => [
     item('undo'), item('redo'), '-', item('cut'), item('copy'), item('paste'), item('del'), '-',
@@ -1634,7 +2272,8 @@ const MENUS = {
     item('selectAll'), item('timeDate'),
   ],
   view: () => [
-    { label: '縮放', sub: () => [item('zoomIn'), item('zoomOut'), item('zoomReset')] }, item('statusBar'), item('wrap'), '-',
+    { label: '縮放', sub: () => [item('zoomIn'), item('zoomOut'), item('zoomReset')] }, item('statusBar'), item('wrap'),
+    item('lineNumbers'), item('mdPreview'), '-',
     { label: '主題', sub: () => [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, label]) =>
       ({ label, checked: S.settings.theme === v, run: () => setSetting('theme', v) })) },
     item('font'), '-', item('settings'),
@@ -1792,12 +2431,13 @@ statusMenu($('st-eol'), eolMenu);
 $('st-zoom').onclick = () => setZoom(100);
 $('new-tab').onclick = newTab;
 $('settings-btn').onclick = () => openSettings();
+previewBtn.onclick = () => run('mdPreview');
 $('tabbar').addEventListener('dblclick', e => { if (e.target === $('tabbar') || e.target === tabsEl) newTab(); });
 tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
 // Clicks on the bars and menus keep the focus (and the selection it shows) in the text.
 document.addEventListener('mousedown', e => {
-  if (e.target.closest('button[tabindex="-1"], .menu, .tab, #tabbar, #menubar, #status')) e.preventDefault();
+  if (e.target.closest('button[tabindex="-1"], .menu, .tab, #tabbar, #menubar, #status, #gutter')) e.preventDefault();
 }, true);
 document.addEventListener('pointerdown', e => {
   if (menus.length && !e.target.closest('.menu, .menu-btn, .st-btn')) closeMenus();
@@ -1944,6 +2584,7 @@ function openSettings() {
         <div class="preview">The quick brown fox jumps over the lazy dog. 0123456789\n永和九年，歲在癸丑。　中文字型預覽 →{}[]</div>
         <h3>編輯</h3>
         <div class="set-row"><span class="what">自動換行<small>太長的行在視窗邊緣折到下一行顯示，檔案本身不會改變。</small></span><input type="checkbox" class="switch" id="set-wrap"></div>
+        <div class="set-row"><span class="what">行號<small>在每一行左邊顯示行號；折行顯示的行只在第一列標號。</small></span><input type="checkbox" class="switch" id="set-lines"></div>
         <div class="set-row"><span class="what">拼字檢查<small>在拼錯的英文字下面畫紅線，右鍵可以選建議的拼法。</small></span><input type="checkbox" class="switch" id="set-spell"></div>
         <div class="set-row"><span class="what">Tab 寬度</span><select class="select" id="set-tab"><option>2</option><option>4</option><option>8</option></select></div>
         <h3>新文件</h3>
@@ -1988,6 +2629,7 @@ function openSettings() {
 
     const toggle = (id, key) => { const c = q(id); c.checked = st[key]; c.onchange = () => setSetting(key, c.checked); };
     toggle('set-wrap', 'wrap');
+    toggle('set-lines', 'lineNumbers');
     toggle('set-spell', 'spellcheck');
     toggle('set-restore', 'restore');
 

@@ -3,7 +3,7 @@
 A Windows Notepad replacement with tabs and a session that survives closing the window. The
 interface is in Traditional Chinese.
 
-- **One exe, nothing installed.** About 390 KB, using the WebView2 that ships with Windows 11.
+- **One exe, nothing installed.** About 430 KB, using the WebView2 that ships with Windows 11.
 - **Notes that are never lost.** Close the window without saving: every tab, saved or not, is
   there next time, the way you left it. Unsaved text is written to disk half a second after you
   stop typing.
@@ -12,7 +12,9 @@ interface is in Traditional Chinese.
   they were when saving. It warns before saving characters an encoding can't hold.
 - **Notepad's habits.** F5 for the time and date, `.LOG` files, Ctrl+G, word wrap, zoom, print,
   one window that every opened file joins as a tab.
-- **Nothing goes online.**
+- **A little more.** Line numbers, a Markdown preview beside the text, Ctrl+Shift+T to bring back
+  a closed tab (unsaved text included), and shortcuts you can change.
+- **Nothing goes online.** Links in the Markdown preview open in your browser.
 
 ## Use
 

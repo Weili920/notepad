@@ -11,6 +11,8 @@
   - `// ---------- core (pure: no DOM) ----------` 到 `// ---------- page ----------` 之間只放純函式，`tests/core.test.js` 靠這兩行切出程式碼，別改這兩行
   - 每個分頁一個 textarea（各自的復原紀錄）；切換時隱藏的 textarea 會忘記捲動位置，靠 `captureView` 記
   - 尋找的標記畫在 textarea 後面的 `#backdrop`：字型、padding、換行規則必須和 `.editor` 一致（同一條 CSS 規則），改其中一邊會對不齊
+  - 行號和預覽的捲動同步靠 `#mirror`（隱藏、同一條 CSS 規則）：放進目前分頁的全文，用 Range 量每行第一個字元的位置（換行字元也有自己那一列，空行一樣量得到）
+  - Markdown 預覽的轉換是 core 的 `renderMarkdown`（自己寫的，不用外部函式庫）。標題 id 一律加 `md-` 前綴：不加的話標題「status」會蓋掉頁面的 `#status`，`$()` 拿錯元素
   - `--chrome` 色要和 main.cpp 的 `kDarkChrome`／`kLightChrome` 一致（頁面還沒畫出來前視窗先顯示這個色）
   - 版本號在 `src/version.h`（app.rc 和 main.cpp 都讀它）
   - 程式名稱「記事本」出現在四處：ui.html 的 `APP_NAME` 和 `<title>`、main.cpp 的 `kAppName`、app.rc 的 FileDescription／ProductName（「開啟檔案」清單顯示這個）。刻意和 Windows 內建的同名：曾改叫「琥珀記事本」，2026-12-14 使用者決定改回
@@ -18,11 +20,13 @@
 - 資料都在 `%LOCALAPPDATA%\Notepad`：`state.json`（頁面寫）、`buffers\<分頁 id>.txt`（未存內容）、`window.bin`、`EBWebView\`。exe 旁邊不產生任何檔案
 
 ## 建置與驗證
-- 建置：`powershell -ExecutionPolicy Bypass -File build.ps1` → `out\notepad.exe`（約 390 KB）。改 `ui.html` 也要重建；exe 開著時會連結失敗（LNK1104），先關掉（`PostMessage(WM_CLOSE)` 給視窗類別 `Weili920.Notepad`）
+- 建置：`powershell -ExecutionPolicy Bypass -File build.ps1` → `out\notepad.exe`（約 430 KB）。改 `ui.html` 也要重建；exe 開著時會連結失敗（LNK1104），先關掉（`PostMessage(WM_CLOSE)` 給視窗類別 `Weili920.Notepad`）
 - 測試：`node tests/core.test.js`；`build.ps1 -Test` 編譯並執行 `tests/textio.test.cpp`（不需要 WebView2 SDK）。GitHub 每次 push 都跑兩個
   - `core.test.js` 裡從 vm context 拿到的陣列不是同一個 realm，比較用 `same()`（先 JSON 來回一次），`assert.deepEqual` 會失敗
 - 看介面不必開 exe：headless Edge 截 `src/ui.html` 的副本。沒有 `chrome.webview` 時頁面用 `fakeHost` 回應，副本可以注入 `<script>` 用 `openFileData`／`makeTab` 造分頁
   - 截圖時 headless 會在最後調整視窗大小，`ResizeObserver` 因此關掉選單：要截選單，副本拿掉 `if (editorsSize) closeMenus();`
+  - 注入的 `setTimeout` 要加 `--virtual-time-budget=3000` 才會在截圖前跑完
+  - 測流程（重開分頁等）：注入的 script 把檢查結果寫進 `<pre>`，用 `--dump-dom` 讀出來；PowerShell 直接接 msedge 輸出會是空的，要 `Start-Process -RedirectStandardOutput` 寫檔
   - textarea 只在有焦點時 `setSelectionRange` 才會捲到選取處、失焦時不畫反白（已用 headless Edge 驗證過），所以尋找用 `#backdrop` 畫標記並自己算捲動
 - 實際 exe：`PrintWindow(hwnd, hdc, 2)` 拍得到 WebView2 內容；只拍自己的視窗，不要整個螢幕截圖（會拍到使用者其他視窗）
   - 不要用 SendKeys 送鍵：視窗不在前景時（`AppActivate` 常被 Windows 擋）按鍵會送進使用者正在用的程式。使用者的注音輸入法也會吃掉小寫字母和 Ctrl+,

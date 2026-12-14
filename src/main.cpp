@@ -5,12 +5,14 @@
 // - keep the session between runs in %LOCALAPPDATA%\Notepad: state.json (written by the page),
 //   buffers\<tab id>.txt (each tab's unsaved text) and window.bin (the window's place and colors);
 // - keep to one window: a second launch hands its files to the first and exits;
-// - pass on files from the command line or dropped on the window, and the clipboard for the menu.
+// - pass on files from the command line or dropped on the window, and the clipboard for the menu;
+// - open web links from the Markdown preview in the default browser.
 // Every request from the page is handled through kRequestMsg, outside the WebView2 callback, since a
 // modal dialog inside that callback can hang the view; this also keeps requests in order.
 #define NOMINMAX
 #include <windows.h>
 #include <dwmapi.h>
+#include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <wrl.h>
@@ -521,6 +523,13 @@ void Reveal(const std::wstring& path) {
   }
 }
 
+// A link clicked in the Markdown preview: web and mail links only, to the default browser or mail app.
+void OpenLink(const std::wstring& url) {
+  const wchar_t* u = url.c_str();
+  if (_wcsnicmp(u, L"https://", 8) && _wcsnicmp(u, L"http://", 7) && _wcsnicmp(u, L"mailto:", 7)) return;
+  ShellExecuteW(g_hwnd, L"open", u, nullptr, nullptr, SW_SHOWNORMAL);
+}
+
 // Files from the command line, a second launch or a drop: to the page as "file" messages, or kept
 // for "init" until it is ready. No paths asks for a new tab.
 void OpenPaths(const std::vector<std::wstring>& paths) {
@@ -608,6 +617,8 @@ void Handle(const std::wstring& m) {
     }
   } else if (verb == L"reveal") {
     Reveal(rest);
+  } else if (verb == L"link") {  // link\n<url>
+    OpenLink(rest);
   } else if (verb == L"drop") {  // drop\n<path>...: filled in by OnPageMessage
     OpenPaths(Lines(rest));
   } else if (verb == L"quit") {
