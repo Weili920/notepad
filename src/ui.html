@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>記事本</title>
+<style>
+  /* --chrome must match kDarkChrome / kLightChrome in main.cpp: the window shows it before the page. */
+  :root {
+    color-scheme: dark;
+    --chrome: #17191e;
+    --surface: #1f2229;
+    --tab-hover: #1b1e24;
+    --popup: #262a32;
+    --popup-line: #363b46;
+    --line: #2b2f37;
+    --hover: #2c3039;
+    --press: #343944;
+    --field: #1a1d23;
+    --ink: #e4e7ec;
+    --ink-2: #c3c9d4;
+    --muted: #8a909b;
+    --faint: #5f6570;
+    --accent: #4c9bf0;
+    --accent-soft: rgb(76 155 240 / .16);
+    --sel: rgb(76 155 240 / .40);
+    --mark: rgb(240 185 60 / .28);
+    --mark-cur: rgb(242 140 40 / .62);
+    --bad: #eb6263;
+    --shadow: 0 10px 28px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .35);
+    --ed-font: Consolas, "Microsoft JhengHei", monospace;
+    --ed-size: 14.67px;
+    --ed-weight: 400;
+    --ed-style: normal;
+    --tab: 4;
+  }
+  :root.light {
+    color-scheme: light;
+    --chrome: #eef0f3;
+    --surface: #ffffff;
+    --tab-hover: #f6f7f9;
+    --popup: #ffffff;
+    --popup-line: #d9dde3;
+    --line: #e2e5ea;
+    --hover: #e9ecf0;
+    --press: #dfe3e8;
+    --field: #f7f8fa;
+    --ink: #1c1f24;
+    --ink-2: #3a4049;
+    --muted: #686f7b;
+    --faint: #a0a6b0;
+    --accent: #1f6fd1;
+    --accent-soft: rgb(31 111 209 / .12);
+    --sel: rgb(31 111 209 / .26);
+    --mark: rgb(250 200 50 / .45);
+    --mark-cur: rgb(245 140 30 / .55);
+    --bad: #cf3a3b;
+    --shadow: 0 10px 28px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .12);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  html:not(.ready) body { opacity: 0; }  /* until "init" says which theme: the window's color shows */
+  body {
+    overflow: hidden; background: var(--surface); color: var(--ink); cursor: default; user-select: none;
+    font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .ico { font: normal 10px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+  .grow { flex: 1; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+  #app { display: flex; flex-direction: column; height: 100%; }
+
+  /* ---- tabs ---- */
+  #tabbar { flex: none; display: flex; align-items: flex-end; gap: 4px; height: 40px; padding: 0 8px; background: var(--chrome); }
+  #tabs { display: flex; align-items: flex-end; min-width: 0; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .tab { position: relative; flex: 0 1 210px; width: 210px; min-width: 92px; height: 34px; display: flex; align-items: center; gap: 4px;
+         padding: 0 5px 0 12px; border-radius: 8px 8px 0 0; color: var(--muted); }
+  .tab:hover { background: var(--tab-hover); color: var(--ink-2); }
+  .tab.active { background: var(--surface); color: var(--ink); }
+  .tab:not(.active):not(:hover) + .tab:not(.active):not(:hover)::before {
+    content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: var(--line); }
+  .tab.dragging { z-index: 1; box-shadow: var(--shadow); }
+  .tab-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tab.loading .tab-title { color: var(--faint); }
+  .tab-close { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+               border-radius: 5px; background: none; color: inherit; opacity: 0; }
+  .tab:hover .tab-close, .tab.active .tab-close, .tab.dirty .tab-close { opacity: 1; }
+  .tab-close:hover { background: var(--hover); }
+  .tab.dirty:not(:hover) .tab-close .ico { font-size: 0; }
+  .tab.dirty:not(:hover) .tab-close .ico::before { content: ''; display: block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  #new-tab { align-self: center; margin-top: 4px; }
+
+  .icon-btn { flex: none; display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0;
+              border-radius: 6px; background: none; color: var(--muted); }
+  .icon-btn:hover { background: var(--hover); color: var(--ink); }
+  .icon-btn:active { background: var(--press); }
+  .icon-btn .ico { font-size: 12px; }
+  .icon-btn.small { width: 26px; height: 26px; }
+  .icon-btn.small .ico { font-size: 11px; }
+
+  /* ---- menu bar ---- */
+  #menubar { flex: none; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 6px; background: var(--surface);
+             border-bottom: 1px solid var(--line); }
+  .menu-btn { height: 28px; padding: 0 11px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); }
+  .menu-btn:hover, .menu-btn.open { background: var(--hover); color: var(--ink); }
+
+  /* ---- a note about the file above the text ---- */
+  #notice { flex: none; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px 6px 16px;
+            background: var(--accent-soft); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  #notice .text { flex: 1; min-width: 0; }
+  #notice .actions { display: flex; gap: 6px; }
+
+  .btn { height: 30px; padding: 0 14px; border: 1px solid var(--popup-line); border-radius: 6px; background: var(--popup); color: var(--ink); white-space: nowrap; }
+  .btn:hover { background: var(--hover); }
+  .btn:active { background: var(--press); }
+  .btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { height: 26px; padding: 0 10px; font-size: 12px; }
+
+  /* ---- the text: one textarea per tab, with #backdrop behind it to show search matches ---- */
+  #editors { position: relative; flex: 1; min-height: 0; background: var(--surface); }
+  .editor, #backdrop {
+    position: absolute; left: 0; top: 0; margin: 0; border: 0; padding: 8px 18px;
+    font-family: var(--ed-font); font-size: var(--ed-size); font-weight: var(--ed-weight); font-style: var(--ed-style);
+    line-height: 1.45; letter-spacing: normal; word-spacing: normal; tab-size: var(--tab); text-indent: 0;
+    white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  }
+  #editors.nowrap .editor, #editors.nowrap #backdrop { white-space: pre; overflow-wrap: normal; }
+  .editor { width: 100%; height: 100%; overflow: auto; resize: none; outline: none; background: transparent;
+            color: var(--ink); caret-color: var(--ink); cursor: text; user-select: text; }
+  .editor::selection { background: var(--sel); }
+  .editor[readonly] { color: var(--faint); }
+  /* Its size is set to the textarea's inner size; the padding lets it scroll as far as the textarea. */
+  #backdrop { overflow: hidden; padding-bottom: 100vh; color: transparent; pointer-events: none; }
+  #editors.nowrap #backdrop { padding-right: 100vw; }
+  #backdrop mark { color: transparent; background: var(--mark); border-radius: 2px; }
+  #backdrop mark.cur { background: var(--mark-cur); }
+
+  /* ---- find and replace ---- */
+  #find { position: absolute; top: 8px; right: 22px; z-index: 5; display: flex; align-items: flex-start; gap: 4px;
+          width: 470px; max-width: calc(100% - 44px); padding: 6px; background: var(--popup); border: 1px solid var(--popup-line);
+          border-radius: 10px; box-shadow: var(--shadow); }
+  #find-mode .ico { transition: transform .12s; }
+  #find.replacing #find-mode .ico { transform: rotate(90deg); }
+  .find-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .find-row { display: flex; align-items: center; gap: 2px; }
+  .find-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1px; height: 28px; padding-right: 3px;
+                background: var(--field); border: 1px solid var(--popup-line); border-radius: 6px; margin-right: 4px; }
+  .find-field:focus-within { border-color: var(--accent); }
+  .find-field.bad { border-color: var(--bad); }
+  .find-field input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: 0; outline: 0; background: none; user-select: text; cursor: text; }
+  .find-field input::placeholder { color: var(--faint); }
+  #find-count { flex: none; padding: 0 6px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .find-field.bad #find-count { color: var(--bad); }
+  .opt { flex: none; width: 24px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none;
+         color: var(--muted); font: 600 11.5px/1 Consolas, monospace; }
+  .opt:hover { background: var(--hover); color: var(--ink); }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+  #replace-row .btn { margin-left: 2px; }
+
+  /* ---- status bar ---- */
+  #status { flex: none; display: flex; align-items: center; height: 28px; padding: 0 6px; background: var(--chrome);
+            border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .st { position: relative; padding: 0 12px; white-space: nowrap; }
+  .st.sep::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--line); }
+  .st-btn { height: 22px; border: 0; border-radius: 4px; background: none; color: inherit; font-size: 12px; }
+  .st-btn:hover { background: var(--hover); color: var(--ink); }
+  #status .st:first-child { min-width: 132px; }
+
+  /* ---- popup menus ---- */
+  .menu { position: fixed; z-index: 50; min-width: 230px; max-width: 520px; max-height: calc(100vh - 16px); overflow-y: auto;
+          padding: 4px; background: var(--popup); border: 1px solid var(--popup-line); border-radius: 8px; box-shadow: var(--shadow); }
+  .menu-item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 6px; border-radius: 5px; white-space: nowrap; }
+  .menu-item.active { background: var(--hover); }
+  .menu-item.disabled { color: var(--faint); }
+  .menu-item .check { flex: none; width: 18px; text-align: center; color: var(--accent); }
+  .menu-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .menu-item .hint { flex: 0 1 auto; min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 11.5px; direction: rtl; text-align: left; }
+  .menu-item .key { flex: none; margin-left: 18px; color: var(--muted); font-size: 12px; }
+  .menu-item .more { flex: none; margin-left: 12px; color: var(--muted); }
+  .menu-head { padding: 6px 10px 3px 30px; color: var(--muted); font-size: 11.5px; }
+  .menu-sep { height: 1px; margin: 4px 6px; background: var(--popup-line); }
+
+  /* ---- dialogs ---- */
+  #modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(0 0 0 / .32); }
+  .dialog { width: 430px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; padding: 20px 22px 18px;
+            background: var(--popup); border: 1px solid var(--popup-line); border-radius: 12px; box-shadow: var(--shadow); }
+  .dialog.wide { width: 580px; padding: 0; display: flex; flex-direction: column; }
+  .dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .dialog p { margin: 0; color: var(--ink-2); line-height: 1.6; overflow-wrap: anywhere; user-select: text; }
+  .dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .dialog label.line { display: block; margin: 12px 0 6px; color: var(--ink-2); }
+  .dialog .err { min-height: 18px; margin-top: 6px; color: var(--bad); font-size: 12px; }
+  .text-input, .select { height: 32px; padding: 0 10px; border: 1px solid var(--popup-line); border-radius: 6px;
+                         background: var(--field); outline: 0; }
+  .text-input { width: 100%; user-select: text; }
+  .text-input:focus, .select:focus { border-color: var(--accent); }
+  .text-input.bad { border-color: var(--bad); }
+  .select { padding: 0 6px; }
+
+  /* settings */
+  .set-head { display: flex; align-items: center; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+  .set-head h2 { flex: 1; margin: 0; }
+  .set-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 16px; }
+  .set-body h3 { margin: 16px 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .set-row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .set-row:last-child { border-bottom: 0; }
+  .set-row .what { flex: 1; min-width: 0; }
+  .set-row .what small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .set-row .select { min-width: 150px; }
+  .set-row #set-font { width: 230px; }
+  .seg { display: flex; padding: 2px; background: var(--field); border: 1px solid var(--popup-line); border-radius: 7px; }
+  .seg button { height: 26px; padding: 0 12px; border: 0; border-radius: 5px; background: none; color: var(--muted); }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .switch { position: relative; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--press);
+            transition: background .15s; appearance: none; }
+  .switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%;
+                   background: var(--muted); transition: transform .15s, background .15s; }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { transform: translateX(16px); background: #fff; }
+  .preview { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+             font-family: var(--ed-font); font-size: var(--ed-size); font-weight: var(--ed-weight); font-style: var(--ed-style);
+             line-height: 1.45; white-space: pre; overflow: hidden; }
+  .set-foot { display: flex; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+  #toast { position: fixed; left: 50%; bottom: 44px; z-index: 60; max-width: min(640px, calc(100vw - 40px)); transform: translateX(-50%);
+           padding: 9px 16px; background: var(--popup); border: 1px solid var(--popup-line); border-radius: 8px;
+           box-shadow: var(--shadow); font-size: 12.5px; overflow-wrap: anywhere; }
+
+  #print { display: none; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: #fff; }
+    html:not(.ready) body { opacity: 1; }
+    body > :not(#print) { display: none !important; }
+    #print { display: block; margin: 0; color: #000; white-space: pre-wrap; overflow-wrap: break-word; tab-size: var(--tab);
+             font-family: var(--ed-font); font-size: 10.5pt; line-height: 1.4; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="tabbar">
+    <div id="tabs" role="tablist"></div>
+    <button id="new-tab" class="icon-btn" tabindex="-1" title="新增索引標籤 (Ctrl+N)"><i class="ico">&#xE710;</i></button>
+  </header>
+  <nav id="menubar">
+    <button class="menu-btn" data-menu="file" tabindex="-1">檔案</button>
+    <button class="menu-btn" data-menu="edit" tabindex="-1">編輯</button>
+    <button class="menu-btn" data-menu="view" tabindex="-1">檢視</button>
+    <span class="grow"></span>
+    <button id="settings-btn" class="icon-btn" tabindex="-1" title="設定"><i class="ico">&#xE713;</i></button>
+  </nav>
+  <div id="notice" hidden><span class="text"></span><span class="actions"></span></div>
+  <main id="editors">
+    <div id="backdrop" aria-hidden="true" hidden></div>
+    <div id="find" role="search" hidden>
+      <button id="find-mode" class="icon-btn small" tabindex="-1" title="切換取代 (Ctrl+H)"><i class="ico">&#xE76C;</i></button>
+      <div class="find-rows">
+        <div class="find-row">
+          <div class="find-field" id="find-field">
+            <input id="find-input" type="text" placeholder="尋找" spellcheck="false" autocomplete="off">
+            <span id="find-count"></span>
+            <button class="opt" id="opt-case" tabindex="-1" title="大小寫須相符" aria-pressed="false">Aa</button>
+            <button class="opt" id="opt-word" tabindex="-1" title="全字拼寫須相符" aria-pressed="false"><u>ab</u></button>
+            <button class="opt" id="opt-regex" tabindex="-1" title="使用規則運算式" aria-pressed="false">.*</button>
+          </div>
+          <button id="find-prev" class="icon-btn small" tabindex="-1" title="上一個 (Shift+F3)"><i class="ico">&#xE74A;</i></button>
+          <button id="find-next" class="icon-btn small" tabindex="-1" title="下一個 (F3)"><i class="ico">&#xE74B;</i></button>
+          <button id="find-close" class="icon-btn small" tabindex="-1" title="關閉 (Esc)"><i class="ico">&#xE711;</i></button>
+        </div>
+        <div class="find-row" id="replace-row" hidden>
+          <div class="find-field"><input id="replace-input" type="text" placeholder="取代為" spellcheck="false" autocomplete="off"></div>
+          <button id="replace-one" class="btn small" tabindex="-1">取代</button>
+          <button id="replace-all" class="btn small" tabindex="-1">全部取代</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer id="status">
+    <span id="st-pos" class="st"></span>
+    <span id="st-count" class="st sep"></span>
+    <span class="grow"></span>
+    <button id="st-zoom" class="st st-btn sep" tabindex="-1" title="縮放（按一下還原為 100%）"></button>
+    <button id="st-eol" class="st st-btn sep" tabindex="-1" title="換行字元"></button>
+    <button id="st-enc" class="st st-btn sep" tabindex="-1" title="編碼"></button>
+  </footer>
+</div>
+<div id="popups"></div>
+<div id="modal" hidden><div class="dialog" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+<pre id="print"></pre>
+<script>
+'use strict';
+// ---------- core (pure: no DOM) ----------
+// tests/core.test.js cuts out the code between this line and the "page" one below: keep both lines.
+
+const EOLS = { crlf: 'Windows (CRLF)', lf: 'Unix (LF)', cr: 'Macintosh (CR)' };
+const CODEPAGES = {
+  950: '繁體中文 (Big5)', 936: '簡體中文 (GBK)', 54936: '簡體中文 (GB18030)', 932: '日文 (Shift-JIS)',
+  949: '韓文', 1252: '西歐語系 (Windows-1252)',
+};
+const ENC_RE = /^(utf8|utf8bom|utf16le|utf16be|cp\d{1,5})$/;
+const DEFAULTS = {
+  theme: 'system', font: 'Consolas', size: 11, bold: false, italic: false, wrap: true, statusBar: true,
+  zoom: 100, tabSize: 4, spellcheck: false, restore: true, newEnc: 'utf8', newEol: 'crlf',
+};
+const ZOOM_MIN = 10, ZOOM_MAX = 500;
+
+// How an encoding id (textio.h's) reads in the status bar. The ANSI code page (acp) is "ANSI".
+function encodingLabel(enc, acp) {
+  switch (enc) {
+    case 'utf8': return 'UTF-8';
+    case 'utf8bom': return '含 BOM 的 UTF-8';
+    case 'utf16le': return 'UTF-16 LE';
+    case 'utf16be': return 'UTF-16 BE';
+  }
+  const cp = Number(String(enc).slice(2));
+  if (cp === acp) return 'ANSI';
+  return CODEPAGES[cp] || '字碼頁 ' + cp;
+}
+
+// What a file can be saved in: [id, label]. The tab's own encoding is added when it isn't one of them.
+function saveEncodings(acp, current) {
+  const ids = ['utf8', 'utf8bom', 'utf16le', 'utf16be'];
+  if (acp !== 65001) ids.push('cp' + acp);
+  if (current && !ids.includes(current)) ids.push(current);
+  return ids.map(id => [id, encodingLabel(id, acp)]);
+}
+
+// What a file can be read again as: the above plus a few common code pages.
+function reopenEncodings(acp) {
+  const list = saveEncodings(acp, '').map(([id, label]) =>
+    [id, id === 'cp' + acp && CODEPAGES[acp] ? 'ANSI：' + CODEPAGES[acp] : label]);
+  for (const cp of [950, 936, 54936, 932, 949, 1252]) if (cp !== acp) list.push(['cp' + cp, CODEPAGES[cp]]);
+  return list;
+}
+
+function baseName(path) { return path.slice(Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')) + 1); }
+function dirName(path) { return path.slice(0, Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'), 0)); }
+function samePath(a, b) { return !!a && !!b && a.toLowerCase() === b.toLowerCase(); }
+function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+
+// The start of the first line that has text, up to `max` characters.
+function firstLine(text, max) {
+  const m = /\S[^\n]*/.exec(text.length > 4000 ? text.slice(0, 4000) : text);
+  if (!m) return '';
+  const chars = [...m[0].trim()];
+  return chars.length > max ? chars.slice(0, max).join('').trimEnd() + '…' : chars.join('');
+}
+
+// An untitled tab is named after its first line, like a note.
+function untitledName(text) { return firstLine(text, 32) || '未命名'; }
+
+// The file name offered when an untitled tab is first saved.
+function suggestName(text) {
+  const name = firstLine(text, 40).replace(/…$/, '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+  return (name || '未命名') + '.txt';
+}
+
+// ---- search ----
+function escapeRegExp(s) { return s.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'); }
+
+// A RegExp (global, multiline) for what the find box asks, { error } when the pattern is wrong,
+// or null when there is nothing to find. "Whole word" counts letters, digits and _ as word characters.
+function buildSearch(query, opt) {
+  if (!query) return null;
+  let src = opt.regex ? query : escapeRegExp(query);
+  if (opt.word) src = '(?<![A-Za-z0-9_])(?:' + src + ')(?![A-Za-z0-9_])';
+  try { return new RegExp(src, 'gm' + (opt.case ? '' : 'i')); } catch { return { error: '規則運算式有誤' }; }
+}
+
+// The first non-empty match starting in [from, until), or null.
+function matchIn(text, re, from, until) {
+  re.lastIndex = from;
+  let m;
+  while ((m = re.exec(text)) && m.index < until) {
+    if (m[0].length) return m;
+    re.lastIndex = m.index + 1;
+  }
+  return null;
+}
+
+// The next match at or after `from`, wrapping round to the start.
+function findNext(text, re, from) {
+  return matchIn(text, re, from, Infinity) || matchIn(text, re, 0, from);
+}
+
+// The last match that starts before `before`, wrapping round to the end.
+function findPrev(text, re, before) {
+  const last = until => {
+    let found = null, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(text)) && m.index < until) {
+      if (m[0].length) found = m; else re.lastIndex = m.index + 1;
+    }
+    return found;
+  };
+  return last(before) || last(Infinity);
+}
+
+// The non-empty matches as [start, end] pairs, at most `limit` of them.
+function allMatches(text, re, limit) {
+  const spans = [];
+  re.lastIndex = 0;
+  let m;
+  while (spans.length < limit && (m = re.exec(text))) {
+    if (m[0].length) spans.push([m.index, m.index + m[0].length]); else re.lastIndex = m.index + 1;
+  }
+  return spans;
+}
+
+// The replacement typed in the box as String.replace takes it: in regex mode $1, $& and the like
+// fill in; otherwise every $ is meant literally.
+function replacePattern(repl, regex) { return regex ? repl : repl.replace(/\$/g, '$$$$'); }
+
+// What the match `m` (found by `re` in `text`) is replaced with, worked out by String.replace
+// itself so it agrees with "replace all".
+function replacementFor(text, re, m, pattern) {
+  const sticky = new RegExp(re.source, re.flags.replace('g', '') + 'y');
+  sticky.lastIndex = m.index;
+  const out = text.replace(sticky, pattern);
+  return out.slice(m.index, out.length - (text.length - m.index - m[0].length));
+}
+
+// How many places "replace all" changes (empty matches too, as String.replace does them).
+function countReplacements(text, re) {
+  let n = 0, m;
+  re.lastIndex = 0;
+  while ((m = re.exec(text))) {
+    n++;
+    if (!m[0].length) re.lastIndex = m.index + 1;
+  }
+  return n;
+}
+
+// ---- lines ----
+function lineCol(text, pos) {
+  let line = 1, i = -1;
+  while ((i = text.indexOf('\n', i + 1)) !== -1 && i < pos) line++;
+  const start = pos === 0 ? 0 : text.lastIndexOf('\n', pos - 1) + 1;
+  return { line, col: pos - start + 1 };
+}
+
+function lineCount(text) {
+  let n = 1, i = -1;
+  while ((i = text.indexOf('\n', i + 1)) !== -1) n++;
+  return n;
+}
+
+// Where line n (from 1) starts, or -1 past the last line.
+function lineStart(text, n) {
+  let i = 0;
+  for (let k = 1; k < n; k++) {
+    i = text.indexOf('\n', i);
+    if (i === -1) return -1;
+    i++;
+  }
+  return i;
+}
+
+// Notepad's F5: the time, then the date, as a Taiwanese Windows writes them ("下午 03:25 2026/12/4").
+function timeStamp(d) {
+  const h = d.getHours(), pad = n => String(n).padStart(2, '0');
+  return `${h < 12 ? '上午' : '下午'} ${pad(h % 12 || 12)}:${pad(d.getMinutes())} ` +
+         `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+// Notepad's .LOG: a file that starts with ".LOG" gets the time added at its end each time it opens.
+// The text to add, or '' if it doesn't start so.
+function logEntry(text, stamp) {
+  if (!text.startsWith('.LOG')) return '';
+  return (text.endsWith('\n') ? '' : '\n') + stamp + '\n';
+}
+
+// A key press as the shortcut tables spell it: "Ctrl+Shift+S", "F3", "Ctrl+Plus".
+function shortcutOf(e) {
+  let k = e.key;
+  if (/^Key[A-Z]$/.test(e.code)) k = e.code.slice(3);
+  else if (/^Digit\d$/.test(e.code)) k = e.code.slice(5);
+  else if (e.code === 'Equal' || e.code === 'NumpadAdd') k = 'Plus';
+  else if (e.code === 'Minus' || e.code === 'NumpadSubtract') k = 'Minus';
+  else if (e.code === 'Comma') k = ',';
+  else if (k && k.length === 1) k = k.toUpperCase();
+  return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
+}
+
+// The saved session (state.json, which only this page writes), checked field by field: anything
+// missing or odd falls back to its default, so a damaged file can't stop the app from starting.
+function loadState(raw) {
+  let s = null;
+  try { s = JSON.parse(raw); } catch { /* empty or damaged: start fresh */ }
+  if (!s || typeof s !== 'object') s = {};
+  const src = s.settings && typeof s.settings === 'object' ? s.settings : {};
+  const settings = { ...DEFAULTS };
+  for (const k of Object.keys(DEFAULTS)) if (typeof src[k] === typeof DEFAULTS[k]) settings[k] = src[k];
+  if (!['system', 'light', 'dark'].includes(settings.theme)) settings.theme = DEFAULTS.theme;
+  if (!settings.font.trim()) settings.font = DEFAULTS.font;
+  settings.size = Number.isFinite(settings.size) ? clamp(Math.round(settings.size), 6, 72) : DEFAULTS.size;
+  settings.zoom = Number.isFinite(settings.zoom) ? clamp(Math.round(settings.zoom / 10) * 10, ZOOM_MIN, ZOOM_MAX) : 100;
+  if (![2, 4, 8].includes(settings.tabSize)) settings.tabSize = DEFAULTS.tabSize;
+  if (!ENC_RE.test(settings.newEnc)) settings.newEnc = DEFAULTS.newEnc;
+  if (!EOLS[settings.newEol]) settings.newEol = DEFAULTS.newEol;
+
+  const str = v => typeof v === 'string' ? v : '';
+  const pair = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && n >= 0) ? v : [0, 0];
+  const tabs = [], seen = new Set();
+  for (const t of Array.isArray(s.tabs) ? s.tabs : []) {
+    if (!t || typeof t.id !== 'string' || !/^t\d{1,9}$/.test(t.id) || seen.has(t.id)) continue;
+    seen.add(t.id);
+    tabs.push({
+      id: t.id, path: str(t.path), enc: ENC_RE.test(t.enc) ? t.enc : 'utf8', eol: EOLS[t.eol] ? t.eol : 'crlf',
+      stamp: str(t.stamp), changed: t.changed === true, sel: pair(t.sel), scroll: pair(t.scroll),
+    });
+  }
+  const recent = (Array.isArray(s.recent) ? s.recent : []).filter(p => typeof p === 'string' && p).slice(0, 15);
+  const maxId = tabs.reduce((m, t) => Math.max(m, Number(t.id.slice(1))), 0);
+  const nextId = Math.max(Number.isSafeInteger(s.nextId) ? s.nextId : 1, maxId + 1);
+  return { settings, recent, tabs, active: str(s.active), nextId };
+}
+
+// ---------- page ----------
+
+const $ = id => document.getElementById(id);
+const app = $('app'), tabsEl = $('tabs'), editors = $('editors'), backdrop = $('backdrop'), findBox = $('find');
+const findInput = $('find-input'), replaceInput = $('replace-input'), findField = $('find-field'), findCount = $('find-count');
+const BIG = 4e6;          // past this many characters a tab keeps no copy of its saved text (dirty = edited at all)
+const MARK_TEXT = 3e6;    // past this many characters search matches aren't drawn
+const MARK_MAX = 20000;   // nor more than this many
+
+const S = { settings: { ...DEFAULTS }, recent: [], acp: 950, version: '' };
+const tabs = [];
+let active = null, nextId = 1;
+
+// ---- talking to main.cpp ----
+// To it: one string, a verb and its fields on separate lines. From it: JSON, either { type: ... }
+// or { re: <request number> } answering call().
+const wv = window.chrome && window.chrome.webview;
+function send(...parts) {
+  if (wv) wv.postMessage(parts.join('\n'));
+  else fakeHost(parts);
+}
+let reqSeq = 0;
+const waiting = new Map();
+function call(verb, ...fields) {
+  const id = String(++reqSeq);
+  return new Promise(resolve => { waiting.set(id, resolve); send(verb, id, ...fields); });
+}
+function onHost(d) {
+  if (d.re) {
+    const done = waiting.get(d.re);
+    waiting.delete(d.re);
+    if (done) done(d);
+    return;
+  }
+  switch (d.type) {
+    case 'init': init(d); break;
+    case 'file': openFileData(d); break;
+    case 'new-tab': newTab(); break;
+    case 'close': requestClose(); break;
+    case 'activate': checkFiles(); break;
+  }
+}
+if (wv) wv.addEventListener('message', e => onHost(e.data));
+
+// Opened in a browser (to look at the page): a stand-in for main.cpp.
+function fakeHost([verb, req]) {
+  const answer = d => setTimeout(() => onHost(d));
+  if (verb === 'ready') answer({ type: 'init', version: 'dev', acp: 950, state: '', buffers: {}, files: [], newTab: false });
+  else if (verb === 'fonts') answer({ re: req, fonts: ['Cascadia Mono', 'Consolas', 'Courier New', 'Microsoft JhengHei', 'Segoe UI'] });
+  else if (verb === 'paste') answer({ re: req, text: '' });
+  else if (verb === 'stat') answer({ re: req, stamps: [] });
+  else if (['read', 'save'].includes(verb)) answer({ re: req, cancelled: true });
+}
+
+// ---- tabs ----
+function tabName(t) { return t.path ? baseName(t.path) : untitledName(t.ta.value); }
+
+function makeTab({ id = '', path = '', text = '', enc = '', eol = '', stamp = '', saved = text, at = tabs.length } = {}) {
+  const ta = document.createElement('textarea');
+  ta.className = 'editor';
+  ta.hidden = true;
+  ta.spellcheck = S.settings.spellcheck;
+  ta.setAttribute('autocomplete', 'off');
+  ta.value = text;
+  editors.insertBefore(ta, findBox);
+  const t = {
+    id: id || 't' + nextId++, path, ta, el: null, enc: enc || S.settings.newEnc, eol: eol || S.settings.newEol, stamp,
+    saved: saved !== null && saved.length <= BIG ? saved : null,  // the text as on disk, to tell if it's changed
+    edited: false,  // typed in since saved: what tells a tab without `saved` it has changes
+    dirty: false, changed: false,  // changed: encoding or line ends chosen anew, so saving changes the file
+    buffered: false, loading: false, notice: null, newStamp: '', sel: [0, 0], scroll: [0, 0], bufTimer: 0,
+  };
+  t.dirty = isDirty(t);
+  ta.addEventListener('input', () => onEdit(t));
+  ta.addEventListener('scroll', () => { if (t === active && !backdrop.hidden) syncBackdrop(); });
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {  // a tab character, not the next control
+      e.preventDefault();
+      if (!e.shiftKey) insertText(ta, '\t');
+    }
+  });
+  ta.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 10 : -10);
+  }, { passive: false });
+  for (const ev of ['keyup', 'pointerup', 'select', 'focus']) ta.addEventListener(ev, scheduleStatus);
+  tabs.splice(at, 0, t);
+  return t;
+}
+
+function isDirty(t) { return t.changed || (t.saved === null ? t.edited : t.ta.value !== t.saved); }
+
+function newTab() {
+  const t = makeTab();
+  activate(t);
+  saveState();
+}
+
+function activate(t, focus = true) {
+  if (active && active !== t && tabs.includes(active)) {
+    captureView(active);
+    active.ta.hidden = true;
+  }
+  active = t;
+  t.ta.hidden = false;
+  t.ta.scrollTop = t.scroll[0];
+  t.ta.scrollLeft = t.scroll[1];
+  if (focus && !document.querySelector('#modal:not([hidden])')) t.ta.focus({ preventScroll: true });
+  renderTabs();
+  t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  renderNotice();
+  updateTitle();
+  updateStatus();
+  if (find.open) renderFind();
+  saveState();
+}
+
+// Remembers where the active tab's text is scrolled to and what is selected (a hidden textarea forgets).
+function captureView(t) {
+  if (t.ta.hidden) return;
+  t.sel = [t.ta.selectionStart, t.ta.selectionEnd];
+  t.scroll = [t.ta.scrollTop, t.ta.scrollLeft];
+}
+
+function onEdit(t) {
+  t.edited = true;
+  updateDirty(t);
+  scheduleBuffer(t);
+  if (!t.path) updateTabEl(t);  // its name is its first line
+  if (t === active) {
+    scheduleStatus();
+    if (!t.path) updateTitle();
+    if (find.open) scheduleFind();
+  }
+}
+
+function updateDirty(t) {
+  const was = t.dirty;
+  t.dirty = isDirty(t);
+  if (was !== t.dirty) {
+    updateTabEl(t);
+    if (t === active) updateTitle();
+    saveState();
+  }
+}
+
+// After a save or a reload: `text` is now what is on disk.
+function markSaved(t, text) {
+  t.saved = text.length <= BIG ? text : null;
+  t.edited = t.ta.value !== text;  // typed in while it was saving
+  t.changed = false;
+  t.dirty = isDirty(t);
+  t.notice = null;
+  writeBuffer(t);
+  updateTabEl(t);
+  if (t === active) { updateTitle(); renderNotice(); updateStatus(); }
+}
+
+// Puts new text in a tab (a reload): this can't be undone, as in Notepad.
+function setText(t, text) {
+  const ta = t.ta, sel = [ta.selectionStart, ta.selectionEnd], top = ta.scrollTop;
+  ta.value = text;
+  ta.setSelectionRange(Math.min(sel[0], text.length), Math.min(sel[1], text.length));
+  ta.scrollTop = top;
+  if (t === active && find.open) renderFind();
+}
+
+async function closeTab(t) {
+  if (!t || !tabs.includes(t)) return false;
+  if (t.dirty && !(await confirmDiscard(t))) return false;
+  removeTab(t);
+  return true;
+}
+
+// `byUser`: the user closed it, so closing the last tab closes the window, as in Notepad. A tab
+// dropped on its own (its file gone at start) leaves an empty tab instead.
+function removeTab(t, byUser = true) {
+  const i = tabs.indexOf(t);
+  if (i < 0) return;
+  tabs.splice(i, 1);
+  clearTimeout(t.bufTimer);
+  t.ta.remove();
+  if (t.el) t.el.remove();
+  if (t.buffered) send('drop-buffer', t.id);
+  if (!tabs.length) {
+    if (byUser) quit(); else newTab();
+    return;
+  }
+  if (active === t) {
+    active = null;
+    activate(tabs[Math.min(i, tabs.length - 1)]);
+  } else {
+    renderTabs();
+    saveState();
+  }
+}
+
+async function closeOthers(keep, onlyRight) {
+  const list = onlyRight ? tabs.slice(tabs.indexOf(keep) + 1) : tabs.filter(t => t !== keep);
+  for (const t of list) if (!(await closeTab(t))) break;
+}
+
+// Asks about a tab's unsaved changes: true once it is saved or the user lets them go.
+async function confirmDiscard(t) {
+  activate(t);
+  const choice = await ask({
+    title: '記事本', text: `要儲存「${tabName(t)}」的變更嗎？`,
+    buttons: [['save', '儲存', true], ['discard', '不要儲存'], ['cancel', '取消']],
+  });
+  if (choice === 'save') return save(t);
+  return choice === 'discard';
+}
+
+function updateTabEl(t) {
+  if (!t.el) return;
+  t.el.classList.toggle('active', t === active);
+  t.el.classList.toggle('dirty', t.dirty);
+  t.el.classList.toggle('loading', t.loading);
+  t.el.setAttribute('aria-selected', t === active);
+  t.el.title = t.path || '尚未儲存';
+  t.el.firstChild.textContent = tabName(t);
+}
+
+function renderTabs() {
+  tabs.forEach((t, i) => {
+    if (!t.el) t.el = buildTabEl(t);
+    updateTabEl(t);
+    if (tabsEl.children[i] !== t.el) tabsEl.insertBefore(t.el, tabsEl.children[i] || null);
+  });
+}
+
+function buildTabEl(t) {
+  const el = document.createElement('div');
+  el.className = 'tab';
+  el.setAttribute('role', 'tab');
+  el.innerHTML = '<span class="tab-title"></span><button class="tab-close" tabindex="-1" title="關閉 (Ctrl+W)"><i class="ico">&#xE711;</i></button>';
+  el.lastChild.addEventListener('click', e => { e.stopPropagation(); closeTab(t); });
+  el.addEventListener('pointerdown', e => {
+    if (e.button === 1) { e.preventDefault(); closeTab(t); return; }
+    if (e.button !== 0 || e.target.closest('.tab-close')) return;
+    if (t !== active) activate(t);
+    dragTab(t, e);
+  });
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    showMenu(tabMenu(t), { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY });
+  });
+  return el;
+}
+
+// Dragging a tab along the bar puts it in a new place.
+function dragTab(t, down) {
+  let dragging = false;
+  const move = e => {
+    if (!dragging && Math.abs(e.clientX - down.clientX) < 6) return;
+    dragging = true;
+    t.el.classList.add('dragging');
+    const others = tabs.filter(x => x !== t);
+    let at = others.findIndex(o => { const r = o.el.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+    if (at < 0) at = others.length;
+    if (tabs.indexOf(t) !== at) {
+      others.splice(at, 0, t);
+      tabs.splice(0, tabs.length, ...others);
+      renderTabs();
+    }
+  };
+  const up = () => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
+    t.el.classList.remove('dragging');
+    if (dragging) saveState();
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+}
+
+function tabMenu(t) {
+  const i = tabs.indexOf(t);
+  return [
+    { label: '關閉索引標籤', key: 'Ctrl+W', run: () => closeTab(t) },
+    { label: '關閉其他索引標籤', disabled: tabs.length < 2, run: () => closeOthers(t, false) },
+    { label: '關閉右側的索引標籤', disabled: i === tabs.length - 1, run: () => closeOthers(t, true) },
+    '-',
+    { label: '複製檔案路徑', disabled: !t.path, run: () => send('copy', t.path) },
+    { label: '開啟檔案位置', disabled: !t.path, run: () => send('reveal', t.path) },
+    { label: '重新載入', disabled: !t.path, run: () => reload(t) },
+  ];
+}
+
+function updateTitle() {
+  const t = active;
+  const title = t ? `${t.dirty ? '*' : ''}${tabName(t)} - 記事本` : '記事本';
+  if (title !== updateTitle.last) send('title', updateTitle.last = title);
+}
+
+// ---- session: state.json and the unsaved text of each tab ----
+let stateTimer = 0;
+function saveState() {
+  clearTimeout(stateTimer);
+  stateTimer = setTimeout(writeState, 400);
+}
+
+function writeState() {
+  clearTimeout(stateTimer);
+  stateTimer = 0;
+  if (!ready) return;
+  if (active) captureView(active);
+  const keep = S.settings.restore ? tabs.filter(t => t.path || t.ta.value) : [];
+  send('state', JSON.stringify({
+    settings: S.settings, recent: S.recent, active: active ? active.id : '', nextId,
+    tabs: keep.map(t => ({ id: t.id, path: t.path, enc: t.enc, eol: t.eol, stamp: t.stamp, changed: t.changed, sel: t.sel, scroll: t.scroll })),
+  }));
+}
+
+function scheduleBuffer(t) {
+  clearTimeout(t.bufTimer);
+  t.bufTimer = setTimeout(() => writeBuffer(t), 500);
+}
+
+// Keeps a tab's text in buffers\ while it has changes the session must bring back; drops it after.
+function writeBuffer(t) {
+  clearTimeout(t.bufTimer);
+  t.bufTimer = 0;
+  if (t.loading || !tabs.includes(t)) return;
+  if (S.settings.restore && t.dirty) {
+    send('buffer', t.id, t.ta.value);
+    t.buffered = true;
+  } else if (t.buffered) {
+    send('drop-buffer', t.id);
+    t.buffered = false;
+  }
+}
+
+// Everything to disk, then main.cpp closes the window.
+function quit() {
+  for (const t of tabs) writeBuffer(t);
+  writeState();
+  send('quit');
+}
+
+let closing = false;
+// The window's close button, Alt+F4, 結束: with the session kept, nothing to ask; otherwise ask
+// about each tab with unsaved changes.
+async function requestClose() {
+  if (closing) return;
+  closing = true;
+  try {
+    closeMenus();
+    if (!S.settings.restore) {
+      for (const t of [...tabs]) if (t.dirty && tabs.includes(t) && !(await confirmDiscard(t))) return;
+    }
+    quit();
+  } finally {
+    closing = false;
+  }
+}
+
+let ready = false;
+function init(d) {
+  S.acp = d.acp;
+  S.version = d.version;
+  const st = loadState(d.state);
+  S.settings = st.settings;
+  S.recent = st.recent;
+  nextId = st.nextId;
+  applyTheme();
+  applySettings();
+  document.documentElement.classList.add('ready');
+
+  if (S.settings.restore) for (const s of st.tabs) restoreTab(s, d.buffers[s.id]);
+  for (const id of Object.keys(d.buffers)) if (!tabs.some(t => t.id === id && t.buffered)) send('drop-buffer', id);
+  ready = true;
+
+  let target = tabs.find(t => t.id === st.active) || tabs[tabs.length - 1];
+  for (const f of d.files) target = openFileData(f, false) || target;
+  if (d.newTab || !target) target = makeTab();
+  activate(target);
+}
+
+function restoreTab(s, buffer) {
+  const base = { id: s.id, path: s.path, enc: s.enc, eol: s.eol, stamp: s.stamp };
+  let t;
+  if (buffer !== undefined) {  // it had unsaved changes
+    t = makeTab({ ...base, text: buffer, saved: s.path ? null : '' });
+    t.buffered = true;
+    t.edited = true;
+    t.changed = s.changed;
+    t.dirty = isDirty(t);
+    if (s.path) {  // read the file too: to tell when the changes are undone, and whether it changed meanwhile
+      call('read', s.path, s.enc).then(f => {
+        if (!tabs.includes(t)) return;
+        if (f.missing) setNotice(t, 'missing');
+        else if (f.text !== undefined) {
+          t.saved = f.text.length <= BIG ? f.text : null;
+          if (f.stamp !== t.stamp) setNotice(t, 'changed', f.stamp);
+          updateDirty(t);
+        }
+      });
+    }
+  } else if (s.path) {  // saved: read it again
+    t = makeTab(base);
+    loadTab(t, s.enc);
+  } else {
+    return;
+  }
+  t.sel = s.sel;
+  t.scroll = s.scroll;
+  t.ta.setSelectionRange(s.sel[0], s.sel[1]);
+}
+
+async function loadTab(t, enc) {
+  t.loading = true;
+  t.ta.readOnly = true;
+  const f = await call('read', t.path, enc);
+  if (!tabs.includes(t)) return;
+  t.loading = false;
+  t.ta.readOnly = false;
+  if (f.text === undefined) {
+    if (f.missing) toast(`找不到「${baseName(t.path)}」，已關閉它的索引標籤。`);
+    else if (f.error) toast(`無法開啟「${baseName(t.path)}」：${f.error}`);
+    removeTab(t, false);
+    return;
+  }
+  const { sel, scroll } = t;
+  t.ta.value = f.text;
+  t.enc = f.enc;
+  if (f.eol) t.eol = f.eol;
+  t.stamp = f.stamp;
+  markSaved(t, f.text);
+  t.ta.setSelectionRange(sel[0], sel[1]);
+  if (t === active) { t.ta.scrollTop = scroll[0]; t.ta.scrollLeft = scroll[1]; }
+  else t.scroll = scroll;
+}
+
+// ---- opening and saving files ----
+// A file main.cpp read (from the open dialog, the command line, a drop or a second launch): opens
+// it in a new tab, or goes to the tab that has it. Returns the tab.
+function openFileData(f, show = true) {
+  if (f.cancelled) return null;
+  if (f.error) { toast(`無法開啟「${baseName(f.path)}」：${f.error}`); return null; }
+  const open = tabs.find(t => samePath(t.path, f.path));
+  if (open) { if (show) activate(open); return open; }
+  // An untouched empty tab gives way to the file, as Notepad's first window does.
+  const blank = active && !active.path && !active.ta.value && !active.loading ? active : null;
+  const at = blank ? tabs.indexOf(blank) : tabs.length;
+  const t = f.missing  // named on the command line but not there yet: saving creates it
+    ? makeTab({ path: f.path, at })
+    : makeTab({ path: f.path, text: f.text, enc: f.enc, eol: f.eol, stamp: f.stamp, at });
+  if (f.mixed) toast(`「${baseName(f.path)}」混用了不同的換行字元，儲存時會統一成 ${EOLS[t.eol]}。`);
+  const log = logEntry(t.ta.value, timeStamp(new Date()));
+  if (log) {
+    t.ta.value += log;
+    t.sel = [t.ta.value.length, t.ta.value.length];
+    t.ta.setSelectionRange(t.sel[0], t.sel[1]);
+    t.scroll = [1e9, 0];
+    t.edited = true;
+    updateDirty(t);
+  }
+  if (!f.missing) addRecent(f.path);
+  if (blank) removeTab(blank, false);
+  if (show) activate(t);
+  return t;
+}
+
+async function openPath(path) {
+  const open = tabs.find(t => samePath(t.path, path));
+  if (open) return activate(open);
+  const f = await call('read', path, 'auto');
+  if (f.missing) {
+    S.recent = S.recent.filter(p => !samePath(p, path));
+    saveState();
+    toast(`找不到「${baseName(path)}」，已從最近開啟的檔案移除。`);
+    return;
+  }
+  openFileData(f);
+}
+
+function addRecent(path) {
+  S.recent = [path, ...S.recent.filter(p => !samePath(p, path))].slice(0, 15);
+  saveState();
+}
+
+// Saves a tab: to its file, or (untitled, or `as`) where the user picks. True once saved.
+async function save(t, as = false) {
+  if (!t || t.loading) return false;
+  const text = t.ta.value;
+  let path = t.path, enc = t.enc, flags = as ? 'as' : '';
+  for (;;) {
+    const r = await call('save', path, suggestName(text), enc, t.eol, flags, text);
+    if (r.cancelled) return false;
+    if (r.lossy) {
+      const c = await ask({
+        title: '有些字元無法儲存',
+        text: `「${baseName(r.path)}」裡有些字元無法用 ${encodingLabel(r.enc, S.acp)} 儲存，會變成「?」。`,
+        buttons: [['utf8', '改用 UTF-8 儲存', true], ['force', '仍要儲存'], ['cancel', '取消']],
+      });
+      if (c !== 'utf8' && c !== 'force') return false;
+      path = r.path;
+      enc = c === 'utf8' ? 'utf8' : r.enc;
+      flags = c === 'force' ? 'force' : '';
+      continue;
+    }
+    if (r.error) {
+      const c = await ask({
+        title: '無法儲存', text: `「${baseName(r.path)}」無法儲存：${r.error}`,
+        buttons: [['as', '另存新檔…'], ['ok', '確定', true]],
+      });
+      return c === 'as' ? save(t, true) : false;
+    }
+    if (!tabs.includes(t)) return true;
+    t.path = r.path;
+    t.enc = r.enc;
+    t.stamp = r.stamp;
+    markSaved(t, text);
+    addRecent(r.path);
+    if (t === active) { updateStatus(); updateTitle(); }
+    saveState();
+    return true;
+  }
+}
+
+async function saveAll() {
+  for (const t of [...tabs]) if (t.dirty && tabs.includes(t) && !(await save(t))) return;
+}
+
+// Reads a tab's file again, as `enc` (or the encoding it has); asks first if that loses changes.
+async function reload(t, enc = t.enc, ask_ = true) {
+  if (!t || !t.path) return;
+  if (ask_ && t.dirty) {
+    const c = await ask({
+      title: '重新載入', text: `重新載入「${tabName(t)}」會放棄還沒儲存的變更。`,
+      buttons: [['reload', '重新載入', true], ['cancel', '取消']],
+    });
+    if (c !== 'reload') return;
+  }
+  const f = await call('read', t.path, enc);
+  if (!tabs.includes(t) || f.cancelled) return;
+  if (f.text === undefined) {
+    if (f.missing) setNotice(t, 'missing');
+    else toast(`無法讀取「${baseName(t.path)}」：${f.error}`);
+    return;
+  }
+  setText(t, f.text);
+  t.enc = f.enc;
+  if (f.eol) t.eol = f.eol;
+  t.stamp = f.stamp;
+  markSaved(t, f.text);
+  saveState();
+}
+
+// ---- files changed by other programs (checked when the window comes to the front) ----
+let checking = false;
+async function checkFiles() {
+  if (checking || !ready) return;
+  const list = tabs.filter(t => t.path && t.stamp && !t.loading);
+  if (!list.length) return;
+  checking = true;
+  try {
+    const r = await call('stat', list.map(t => t.path).join('\n'));
+    list.forEach((t, i) => {
+      const now = r.stamps[i];
+      if (!tabs.includes(t) || now === undefined || now === t.stamp || now === t.newStamp) return;
+      if (!now) setNotice(t, 'missing');
+      else if (!t.dirty) quietReload(t);
+      else setNotice(t, 'changed', now);
+    });
+  } finally {
+    checking = false;
+  }
+}
+
+async function quietReload(t) {
+  const f = await call('read', t.path, t.enc);
+  if (!tabs.includes(t) || f.text === undefined || t.dirty) return;
+  if (f.text !== t.ta.value) {
+    setText(t, f.text);
+    toast(`「${baseName(t.path)}」已在其他程式中變更，已重新載入。`);
+  }
+  t.stamp = f.stamp;
+  if (f.eol) t.eol = f.eol;
+  markSaved(t, f.text);
+  saveState();
+}
+
+function setNotice(t, kind, stamp = '') {
+  t.notice = kind;
+  t.newStamp = stamp;
+  if (kind === 'missing') {  // nothing on disk now: keep the text as unsaved changes
+    t.stamp = '';
+    t.changed = true;
+    updateDirty(t);
+    writeBuffer(t);
+  }
+  if (t === active) renderNotice();
+}
+
+function renderNotice() {
+  const box = $('notice'), t = active;
+  box.hidden = !t || !t.notice;
+  if (box.hidden) return;
+  const name = baseName(t.path);
+  const [text, actions] = t.notice === 'changed'
+    ? [`「${name}」已在其他程式中變更。`, [['重新載入', () => reload(t, t.enc, false)],
+       ['保留我的版本', () => { t.stamp = t.newStamp; t.notice = null; renderNotice(); saveState(); }]]]
+    : [`「${name}」已被刪除或移動，目前的內容還沒存到任何地方。`, [['儲存', () => save(t)], ['另存新檔…', () => save(t, true)]]];
+  box.querySelector('.text').textContent = text;
+  const holder = box.querySelector('.actions');
+  holder.textContent = '';
+  for (const [label, act] of actions) {
+    const b = document.createElement('button');
+    b.className = 'btn small';
+    b.tabIndex = -1;
+    b.textContent = label;
+    b.onclick = act;
+    holder.append(b);
+  }
+}
+
+// ---- editing ----
+// Types `str` over [s, e] as if the user had: it can be undone with Ctrl+Z.
+function insertText(ta, str, s = ta.selectionStart, e = ta.selectionEnd) {
+  const back = document.activeElement;
+  ta.focus({ preventScroll: true });
+  if (s !== ta.selectionStart || e !== ta.selectionEnd) ta.setSelectionRange(s, e);
+  const ok = str ? document.execCommand('insertText', false, str) : s === e || document.execCommand('delete');
+  if (!ok) {  // just in case: still change it, without undo
+    ta.setRangeText(str, s, e, 'end');
+    ta.dispatchEvent(new Event('input'));
+  }
+  if (back && back !== ta && back !== document.body && back.isConnected) back.focus({ preventScroll: true });
+}
+
+function selectedText() { const ta = active.ta; return ta.value.slice(ta.selectionStart, ta.selectionEnd); }
+
+function editCommand(cmd) {
+  active.ta.focus({ preventScroll: true });
+  document.execCommand(cmd);
+}
+
+function copy() { const s = selectedText(); if (s) send('copy', s); }
+function cut() { const s = selectedText(); if (s) { send('copy', s); insertText(active.ta, ''); } }
+async function paste() {
+  const r = await call('paste');
+  if (r.text) insertText(active.ta, r.text.replace(/\r\n?/g, '\n'));
+}
+
+function insertTimeDate() { insertText(active.ta, timeStamp(new Date())); }
+
+async function gotoLine() {
+  const ta = active.ta, total = lineCount(ta.value);
+  const now = lineCol(ta.value, ta.selectionStart).line;
+  const v = await promptLine({
+    title: '移至行', label: `行號（共 ${total.toLocaleString()} 行）`, value: String(now), button: '移至',
+    check: s => { const n = Number(s.trim()); return Number.isInteger(n) && n >= 1 && n <= total ? '' : `請輸入 1 到 ${total} 之間的整數。`; },
+  });
+  if (v === null) return;
+  const p = lineStart(ta.value, Number(v.trim()));
+  ta.focus({ preventScroll: true });
+  ta.setSelectionRange(p, p);  // a focused textarea scrolls to its selection
+  scheduleStatus();
+}
+
+function printActive() {
+  const pre = $('print'), title = document.title;
+  pre.textContent = active.ta.value;
+  document.title = tabName(active);  // the page header shows it
+  addEventListener('afterprint', () => { pre.textContent = ''; document.title = title; }, { once: true });
+  window.print();
+}
+
+// ---- view ----
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+darkQuery.addEventListener('change', () => { if (S.settings.theme === 'system') applyTheme(); });
+
+function applyTheme() {
+  const dark = S.settings.theme === 'dark' || (S.settings.theme === 'system' && darkQuery.matches);
+  document.documentElement.classList.toggle('light', !dark);
+  send('theme', dark ? 'dark' : 'light', getComputedStyle(document.documentElement).getPropertyValue('--chrome').trim());
+}
+
+function applySettings() {
+  const st = S.settings, root = document.documentElement.style;
+  root.setProperty('--ed-font', `"${st.font.replace(/["\\]/g, '')}", "Microsoft JhengHei", monospace`);
+  root.setProperty('--ed-size', (st.size * 4 / 3 * st.zoom / 100).toFixed(2) + 'px');  // pt → px
+  root.setProperty('--ed-weight', st.bold ? '700' : '400');
+  root.setProperty('--ed-style', st.italic ? 'italic' : 'normal');
+  root.setProperty('--tab', st.tabSize);
+  editors.classList.toggle('nowrap', !st.wrap);
+  $('status').hidden = !st.statusBar;
+  for (const t of tabs) t.ta.spellcheck = st.spellcheck;
+  updateStatus();
+  if (find.open) renderFind();
+}
+
+function setSetting(key, value) {
+  S.settings[key] = value;
+  if (key === 'theme') applyTheme(); else applySettings();
+  if (key === 'restore') for (const t of tabs) writeBuffer(t);
+  saveState();
+}
+
+function zoomBy(d) { setZoom(clamp(S.settings.zoom + d, ZOOM_MIN, ZOOM_MAX)); }
+function setZoom(z) { if (z !== S.settings.zoom) setSetting('zoom', z); }
+
+// ---- status bar ----
+let statusFrame = 0;
+function scheduleStatus() {
+  if (!statusFrame) statusFrame = requestAnimationFrame(() => { statusFrame = 0; updateStatus(); });
+}
+document.addEventListener('selectionchange', () => { if (active && document.activeElement === active.ta) scheduleStatus(); });
+
+function updateStatus() {
+  const t = active;
+  if (!t || !S.settings.statusBar) return;
+  const ta = t.ta, text = ta.value;
+  const pos = ta.selectionDirection === 'backward' ? ta.selectionStart : ta.selectionEnd;
+  const { line, col } = lineCol(text, pos);
+  $('st-pos').textContent = `第 ${line.toLocaleString()} 行，第 ${col.toLocaleString()} 欄`;
+  const n = ta.selectionEnd - ta.selectionStart;
+  $('st-count').textContent = n
+    ? `已選取 ${n.toLocaleString()} 個字元，共 ${text.length.toLocaleString()} 個`
+    : `${text.length.toLocaleString()} 個字元`;
+  $('st-zoom').textContent = S.settings.zoom + '%';
+  $('st-eol').textContent = EOLS[t.eol];
+  $('st-enc').textContent = encodingLabel(t.enc, S.acp);
+}
+
+function encodingMenu() {
+  const t = active;
+  return [
+    { head: '儲存時使用' },
+    ...saveEncodings(S.acp, t.enc).map(([id, label]) => ({
+      label, checked: t.enc === id,
+      run: () => { if (t.enc !== id) { t.enc = id; t.changed = true; updateDirty(t); scheduleBuffer(t); updateStatus(); } },
+    })),
+    '-',
+    { label: '以其他編碼重新開啟', disabled: !t.path, sub: () => reopenEncodings(S.acp).map(([id, label]) =>
+      ({ label, checked: t.enc === id, run: () => reload(t, id) })) },
+  ];
+}
+
+function eolMenu() {
+  const t = active;
+  return Object.entries(EOLS).map(([id, label]) => ({
+    label, checked: t.eol === id,
+    run: () => { if (t.eol !== id) { t.eol = id; t.changed = true; updateDirty(t); scheduleBuffer(t); updateStatus(); } },
+  }));
+}
+
+// ---- find and replace ----
+const find = { open: false, re: null, opts: { case: false, word: false, regex: false } };
+
+function openFind(replace) {
+  find.open = true;
+  findBox.hidden = false;
+  findBox.classList.toggle('replacing', replace);
+  $('replace-row').hidden = !replace;
+  const sel = selectedText();
+  if (sel && !sel.includes('\n') && sel.length <= 200) findInput.value = find.opts.regex ? escapeRegExp(sel) : sel;
+  const box = replace && findInput.value ? replaceInput : findInput;
+  box.focus();
+  box.select();
+  refreshSearch();
+  renderFind();
+}
+
+function closeFind() {
+  find.open = false;
+  findBox.hidden = true;
+  backdrop.hidden = true;
+  backdrop.textContent = '';
+  if (active) active.ta.focus({ preventScroll: true });
+}
+
+function refreshSearch() {
+  const r = buildSearch(findInput.value, find.opts);
+  find.re = r && !r.error ? r : null;
+  findField.classList.toggle('bad', !!(r && r.error));
+}
+
+// Typing in the find box jumps to the first match from where the selection starts.
+function findAsYouType() {
+  refreshSearch();
+  if (find.re) {
+    const ta = active.ta, m = findNext(ta.value, find.re, ta.selectionStart);
+    if (m) { showMatch(m.index, m.index + m[0].length, false); return; }
+  }
+  renderFind();
+}
+
+function findStep(dir) {
+  if (!find.re) { openFind(!$('replace-row').hidden); return; }
+  const ta = active.ta;
+  const m = dir > 0 ? findNext(ta.value, find.re, ta.selectionEnd) : findPrev(ta.value, find.re, ta.selectionStart);
+  if (!m) {
+    if (find.open) renderFind(); else toast(`找不到「${findInput.value}」`);
+    return;
+  }
+  showMatch(m.index, m.index + m[0].length, true);
+}
+
+// Selects a match and scrolls to it. A textarea only scrolls to its selection while it has focus:
+// with the match drawn on #backdrop, its place there says how far to scroll; otherwise (very
+// large text, or the find box closed) the textarea takes focus for a moment, but only when the
+// user asked to move on (`moving`), never while typing in the find box (it would break the IME).
+function showMatch(s, e, moving) {
+  const ta = active.ta;
+  ta.setSelectionRange(s, e);
+  renderFind();
+  const cur = backdrop.hidden ? null : backdrop.querySelector('mark.cur');
+  if (cur) {
+    if (cur.offsetTop < ta.scrollTop || cur.offsetTop + cur.offsetHeight > ta.scrollTop + ta.clientHeight)
+      ta.scrollTop = cur.offsetTop - (ta.clientHeight - cur.offsetHeight) / 2;
+    if (cur.offsetLeft < ta.scrollLeft || cur.offsetLeft + cur.offsetWidth > ta.scrollLeft + ta.clientWidth)
+      ta.scrollLeft = Math.max(0, cur.offsetLeft - ta.clientWidth / 3);
+    syncBackdrop();
+  } else if (moving) {
+    const back = document.activeElement;
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(s, e);
+    if (back && back !== ta && back !== document.body) back.focus({ preventScroll: true });
+  }
+  scheduleStatus();
+}
+
+let findTimer = 0;
+function scheduleFind() {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(renderFind, 120);
+}
+
+// Draws the matches behind the text and counts them ("3/12").
+function renderFind() {
+  clearTimeout(findTimer);
+  if (!find.open || !active) return;
+  const ta = active.ta, text = ta.value, re = find.re;
+  if (!findInput.value) findCount.textContent = '';
+  else if (!re) findCount.textContent = findField.classList.contains('bad') ? '有誤' : '';
+  if (!re) { backdrop.hidden = true; backdrop.textContent = ''; return; }
+  const spans = allMatches(text, re, MARK_MAX);
+  const s0 = ta.selectionStart, e0 = ta.selectionEnd;
+  const cur = spans.findIndex(([s, e]) => s === s0 && e === e0);
+  findCount.textContent = !spans.length ? '無結果'
+    : (cur >= 0 ? `${cur + 1}/` : '') + spans.length.toLocaleString() + (spans.length >= MARK_MAX ? '+' : '') + (cur >= 0 ? '' : ' 個');
+  if (text.length > MARK_TEXT || !spans.length) { backdrop.hidden = true; backdrop.textContent = ''; return; }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let html = '', last = 0;
+  spans.forEach(([s, e], i) => {
+    html += esc(text.slice(last, s)) + (i === cur ? '<mark class="cur">' : '<mark>') + esc(text.slice(s, e)) + '</mark>';
+    last = e;
+  });
+  backdrop.innerHTML = html + esc(text.slice(last)) + ' ';  // the space: a last line break still needs its line
+  backdrop.style.width = ta.clientWidth + 'px';
+  backdrop.style.height = ta.clientHeight + 'px';
+  backdrop.hidden = false;
+  syncBackdrop();
+}
+
+function syncBackdrop() {
+  backdrop.scrollTop = active.ta.scrollTop;
+  backdrop.scrollLeft = active.ta.scrollLeft;
+}
+
+function replaceOne() {
+  if (!find.re) return;
+  const ta = active.ta, text = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+  const m = s < e ? matchIn(text, find.re, s, s + 1) : null;
+  if (m && m.index === s && s + m[0].length === e) {
+    const repl = replacementFor(text, find.re, m, replacePattern(replaceInput.value, find.opts.regex));
+    insertText(ta, repl, s, e);
+    const next = findNext(ta.value, find.re, s + repl.length);
+    if (next) showMatch(next.index, next.index + next[0].length, true); else renderFind();
+  } else {
+    findStep(1);
+  }
+}
+
+function replaceAll() {
+  if (!find.re) return;
+  const ta = active.ta, text = ta.value;
+  const n = countReplacements(text, find.re);
+  if (!n) { toast(`找不到「${findInput.value}」`); return; }
+  const out = text.replace(find.re, replacePattern(replaceInput.value, find.opts.regex));
+  if (text.length > BIG) {  // too big to go through undo
+    ta.value = out;
+    onEdit(active);
+  } else {
+    insertText(ta, out, 0, text.length);
+  }
+  renderFind();
+  toast(`已取代 ${n.toLocaleString()} 處。`);
+}
+
+findInput.addEventListener('input', e => { if (!e.isComposing) findAsYouType(); });
+findInput.addEventListener('compositionend', findAsYouType);
+findInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+});
+replaceInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.ctrlKey && e.altKey) replaceAll(); else replaceOne(); }
+});
+for (const [id, key] of [['opt-case', 'case'], ['opt-word', 'word'], ['opt-regex', 'regex']]) {
+  $(id).addEventListener('click', () => {
+    find.opts[key] = !find.opts[key];
+    $(id).setAttribute('aria-pressed', find.opts[key]);
+    findAsYouType();
+  });
+}
+$('find-mode').onclick = () => {
+  const show = $('replace-row').hidden;
+  $('replace-row').hidden = !show;
+  findBox.classList.toggle('replacing', show);
+  (show ? replaceInput : findInput).focus();
+};
+$('find-prev').onclick = () => findStep(-1);
+$('find-next').onclick = () => findStep(1);
+$('find-close').onclick = closeFind;
+$('replace-one').onclick = replaceOne;
+$('replace-all').onclick = replaceAll;
+let editorsSize = '';
+new ResizeObserver(() => {
+  const size = editors.clientWidth + 'x' + editors.clientHeight;
+  if (size === editorsSize) return;
+  if (editorsSize) closeMenus();  // not for the first call, which comes on its own
+  editorsSize = size;
+  if (find.open) renderFind();
+}).observe(editors);
+
+// ---- commands, menus, keys ----
+const COMMANDS = {
+  newTab: { label: '新增索引標籤', key: 'Ctrl+N', run: newTab },
+  open: { label: '開啟…', key: 'Ctrl+O', run: () => send('open') },
+  save: { label: '儲存', key: 'Ctrl+S', run: () => save(active) },
+  saveAs: { label: '另存新檔…', key: 'Ctrl+Shift+S', run: () => save(active, true) },
+  saveAll: { label: '全部儲存', key: 'Ctrl+Alt+S', run: saveAll },
+  reload: { label: '重新載入', run: () => reload(active), disabled: () => !active.path },
+  print: { label: '列印…', key: 'Ctrl+P', run: printActive },
+  closeTab: { label: '關閉索引標籤', key: 'Ctrl+W', run: () => closeTab(active) },
+  exit: { label: '結束', run: requestClose },
+  undo: { label: '復原', key: 'Ctrl+Z', run: () => editCommand('undo') },
+  redo: { label: '取消復原', key: 'Ctrl+Y', run: () => editCommand('redo') },
+  cut: { label: '剪下', key: 'Ctrl+X', run: cut, disabled: () => !selectedText() },
+  copy: { label: '複製', key: 'Ctrl+C', run: copy, disabled: () => !selectedText() },
+  paste: { label: '貼上', key: 'Ctrl+V', run: paste },
+  del: { label: '刪除', key: 'Del', run: () => editCommand('forwardDelete') },
+  find: { label: '尋找…', key: 'Ctrl+F', run: () => openFind(false) },
+  findNext: { label: '尋找下一個', key: 'F3', run: () => findStep(1) },
+  findPrev: { label: '尋找上一個', key: 'Shift+F3', run: () => findStep(-1) },
+  replace: { label: '取代…', key: 'Ctrl+H', run: () => openFind(true) },
+  gotoLine: { label: '移至…', key: 'Ctrl+G', run: gotoLine },
+  selectAll: { label: '全選', key: 'Ctrl+A', run: () => { active.ta.focus(); active.ta.select(); } },
+  timeDate: { label: '時間/日期', key: 'F5', run: insertTimeDate },
+  zoomIn: { label: '放大', key: 'Ctrl++', run: () => zoomBy(10) },
+  zoomOut: { label: '縮小', key: 'Ctrl+-', run: () => zoomBy(-10) },
+  zoomReset: { label: '還原預設縮放', key: 'Ctrl+0', run: () => setZoom(100) },
+  statusBar: { label: '狀態列', checked: () => S.settings.statusBar, run: () => setSetting('statusBar', !S.settings.statusBar) },
+  wrap: { label: '自動換行', key: 'Alt+Z', checked: () => S.settings.wrap, run: () => setSetting('wrap', !S.settings.wrap) },
+  font: { label: '字型…', run: () => openSettings() },
+  // No Ctrl+, for settings: the Bopomofo IME takes it for a full-width comma.
+  settings: { label: '設定…', run: () => openSettings() },
+  nextTab: { run: () => activate(tabs[(tabs.indexOf(active) + 1) % tabs.length]) },
+  prevTab: { run: () => activate(tabs[(tabs.indexOf(active) + tabs.length - 1) % tabs.length]) },
+};
+const KEYS = {
+  'Ctrl+N': 'newTab', 'Ctrl+T': 'newTab', 'Ctrl+O': 'open', 'Ctrl+S': 'save', 'Ctrl+Shift+S': 'saveAs',
+  'Ctrl+Alt+S': 'saveAll', 'Ctrl+P': 'print', 'Ctrl+W': 'closeTab', 'Ctrl+F4': 'closeTab',
+  'Ctrl+F': 'find', 'F3': 'findNext', 'Shift+F3': 'findPrev', 'Ctrl+H': 'replace', 'Ctrl+G': 'gotoLine',
+  'F5': 'timeDate', 'Ctrl+Plus': 'zoomIn', 'Ctrl+Shift+Plus': 'zoomIn', 'Ctrl+Minus': 'zoomOut', 'Ctrl+0': 'zoomReset',
+  'Alt+Z': 'wrap', 'Ctrl+Tab': 'nextTab', 'Ctrl+PageDown': 'nextTab',
+  'Ctrl+Shift+Tab': 'prevTab', 'Ctrl+PageUp': 'prevTab',
+};
+
+function run(id) {
+  const c = COMMANDS[id];
+  if (c && active && !(c.disabled && c.disabled())) c.run();
+}
+
+function item(id) {
+  const c = COMMANDS[id];
+  return { label: c.label, key: c.key, run: c.run, disabled: !!(c.disabled && c.disabled()), checked: !!(c.checked && c.checked()) };
+}
+
+const MENUS = {
+  file: () => [
+    item('newTab'), item('open'), { label: '最近開啟的檔案', sub: recentMenu }, '-',
+    item('save'), item('saveAs'), item('saveAll'), item('reload'), '-',
+    item('print'), '-', item('closeTab'), item('exit'),
+  ],
+  edit: () => [
+    item('undo'), item('redo'), '-', item('cut'), item('copy'), item('paste'), item('del'), '-',
+    item('find'), item('findNext'), item('findPrev'), item('replace'), item('gotoLine'), '-',
+    item('selectAll'), item('timeDate'),
+  ],
+  view: () => [
+    { label: '縮放', sub: () => [item('zoomIn'), item('zoomOut'), item('zoomReset')] }, item('statusBar'), item('wrap'), '-',
+    { label: '主題', sub: () => [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, label]) =>
+      ({ label, checked: S.settings.theme === v, run: () => setSetting('theme', v) })) },
+    item('font'), '-', item('settings'),
+  ],
+};
+
+function recentMenu() {
+  if (!S.recent.length) return [{ label: '（沒有）', disabled: true }];
+  return [
+    ...S.recent.map(p => ({ label: baseName(p), hint: dirName(p), run: () => openPath(p) })),
+    '-', { label: '清除清單', run: () => { S.recent = []; saveState(); } },
+  ];
+}
+
+// Open menus, outermost first: { el, items, rows, sel, btn }.
+const menus = [];
+
+function closeMenus(depth = 0) {
+  while (menus.length > depth) {
+    const m = menus.pop();
+    m.el.remove();
+    if (m.btn) m.btn.classList.remove('open');
+  }
+}
+
+// Shows a menu by `rect`: below it, above it ('above'), or beside it (a submenu, 'right').
+function showMenu(items, rect, { btn = null, side = 'below', depth = 0 } = {}) {
+  closeMenus(depth);
+  const el = document.createElement('div');
+  el.className = 'menu';
+  el.setAttribute('role', 'menu');
+  const m = { el, items, rows: [], sel: -1, btn };
+  items.forEach((it, i) => {
+    let row;
+    if (it === '-') {
+      row = document.createElement('div');
+      row.className = 'menu-sep';
+      el.append(row);
+      m.rows.push(null);
+      return;
+    }
+    row = document.createElement('div');
+    if (it.head) {
+      row.className = 'menu-head';
+      row.textContent = it.head;
+      el.append(row);
+      m.rows.push(null);
+      return;
+    }
+    row.className = 'menu-item' + (it.disabled ? ' disabled' : '');
+    row.setAttribute('role', 'menuitem');
+    row.innerHTML = '<span class="check"></span><span class="label"></span>';
+    if (it.checked) row.firstChild.innerHTML = '<i class="ico">&#xE73E;</i>';
+    row.children[1].textContent = it.label;
+    const extra = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; row.append(s); };
+    if (it.hint) extra('hint', it.hint);
+    if (it.key) extra('key', it.key);
+    if (it.sub) { extra('more', ''); row.lastChild.innerHTML = '<i class="ico">&#xE76C;</i>'; }
+    row.addEventListener('pointerenter', () => select(m, i, true));
+    row.addEventListener('click', () => choose(m, i));
+    el.append(row);
+    m.rows.push(row);
+  });
+  $('popups').append(el);
+  const w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight;
+  let x = side === 'right' ? rect.right - 2 : rect.left, y = side === 'right' ? rect.top - 5 : rect.bottom + 2;
+  if (side === 'above' || y + h > vh - 4) y = side === 'right' ? vh - h - 4 : rect.top - h - 2;
+  if (x + w > vw - 4) x = side === 'right' ? rect.left - w + 2 : vw - w - 4;
+  el.style.left = Math.max(4, x) + 'px';
+  el.style.top = Math.max(4, y) + 'px';
+  if (btn) btn.classList.add('open');
+  menus.push(m);
+  return m;
+}
+
+function select(m, i, fromPointer) {
+  m.sel = i;
+  m.rows.forEach((r, k) => r && r.classList.toggle('active', k === i));
+  const depth = menus.indexOf(m), it = m.items[i];
+  if (it && it.sub && !it.disabled) { if (fromPointer) openSub(m, i); } else closeMenus(depth + 1);
+}
+
+function openSub(m, i) {
+  if (menus[menus.indexOf(m) + 1] && menus[menus.indexOf(m) + 1].from === i) return;
+  const sub = showMenu(m.items[i].sub(), m.rows[i].getBoundingClientRect(), { side: 'right', depth: menus.indexOf(m) + 1 });
+  sub.from = i;
+  return sub;
+}
+
+function choose(m, i) {
+  const it = m.items[i];
+  if (!it || it === '-' || it.disabled || it.head) return;
+  if (it.sub) { const sub = openSub(m, i) || menus[menus.indexOf(m) + 1]; step(sub, 1); return; }
+  closeMenus();
+  it.run();
+}
+
+// Moves the highlight to the next item that can be chosen.
+function step(m, d) {
+  const n = m.items.length;
+  for (let k = 1; k <= n; k++) {
+    const i = ((m.sel < 0 && d < 0 ? 0 : m.sel) + d * k + n * 2) % n, it = m.items[i];
+    if (m.rows[i] && !it.disabled) { select(m, i, false); return; }
+  }
+}
+
+const TOP = ['file', 'edit', 'view'];
+function openTopMenu(name, keyboard) {
+  const btn = document.querySelector(`.menu-btn[data-menu="${name}"]`);
+  const m = showMenu(MENUS[name](), btn.getBoundingClientRect(), { btn });
+  if (keyboard) step(m, 1);
+}
+
+function menuKey(e) {
+  const m = menus[menus.length - 1], k = e.key;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.altKey && /^Key[FEV]$/.test(e.code)) { openTopMenu({ KeyF: 'file', KeyE: 'edit', KeyV: 'view' }[e.code], true); return; }
+  if (k === 'Escape') closeMenus(menus.length - 1);
+  else if (k === 'ArrowDown' || k === 'ArrowUp') step(m, k === 'ArrowDown' ? 1 : -1);
+  else if (k === 'ArrowRight') {
+    const it = m.items[m.sel];
+    if (it && it.sub && !it.disabled) step(openSub(m, m.sel) || menus[menus.length - 1], 1);
+    else if (menus[0].btn && menus[0].btn.dataset.menu) switchTop(1);
+  } else if (k === 'ArrowLeft') {
+    if (menus.length > 1) closeMenus(menus.length - 1);
+    else if (menus[0].btn && menus[0].btn.dataset.menu) switchTop(-1);
+  } else if (k === 'Enter' || k === ' ') { if (m.sel >= 0) choose(m, m.sel); }
+  else if (k === 'Tab' || k === 'Alt') closeMenus();
+}
+
+function switchTop(d) {
+  const i = TOP.indexOf(menus[0].btn.dataset.menu);
+  openTopMenu(TOP[(i + d + TOP.length) % TOP.length], true);
+}
+
+document.querySelectorAll('.menu-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    if (menus.length && menus[0].btn === btn) closeMenus(); else openTopMenu(btn.dataset.menu, false);
+  });
+  btn.addEventListener('pointerenter', () => {  // with a menu open, pointing at another opens that one
+    if (menus.length && menus[0].btn && menus[0].btn !== btn && menus[0].btn.classList.contains('menu-btn')) openTopMenu(btn.dataset.menu, false);
+  });
+});
+
+function statusMenu(btn, build) {
+  btn.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !active) return;
+    if (menus.length && menus[0].btn === btn) closeMenus(); else showMenu(build(), btn.getBoundingClientRect(), { btn, side: 'above' });
+  });
+}
+statusMenu($('st-enc'), encodingMenu);
+statusMenu($('st-eol'), eolMenu);
+$('st-zoom').onclick = () => setZoom(100);
+$('new-tab').onclick = newTab;
+$('settings-btn').onclick = () => openSettings();
+$('tabbar').addEventListener('dblclick', e => { if (e.target === $('tabbar') || e.target === tabsEl) newTab(); });
+tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+
+// Clicks on the bars and menus keep the focus (and the selection it shows) in the text.
+document.addEventListener('mousedown', e => {
+  if (e.target.closest('button[tabindex="-1"], .menu, .tab, #tabbar, #menubar, #status')) e.preventDefault();
+}, true);
+document.addEventListener('pointerdown', e => {
+  if (menus.length && !e.target.closest('.menu, .menu-btn, .st-btn')) closeMenus();
+}, true);
+addEventListener('blur', () => closeMenus());
+
+addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (modalOpen()) { modalKey(e); return; }
+  if (menus.length) { menuKey(e); return; }
+  if (e.altKey && !e.ctrlKey && /^Key[FEV]$/.test(e.code)) {
+    e.preventDefault();
+    openTopMenu({ KeyF: 'file', KeyE: 'edit', KeyV: 'view' }[e.code], true);
+    return;
+  }
+  const k = shortcutOf(e);
+  if (/^Ctrl\+[1-9]$/.test(k)) {
+    e.preventDefault();
+    const n = Number(k.slice(5));
+    if (tabs.length) activate(n === 9 ? tabs[tabs.length - 1] : tabs[Math.min(n, tabs.length) - 1]);
+    return;
+  }
+  if (KEYS[k]) {
+    e.preventDefault();
+    e.stopPropagation();
+    run(KEYS[k]);
+    return;
+  }
+  if (e.key === 'Escape' && find.open) { e.preventDefault(); closeFind(); }
+}, true);
+
+// A dropped file opens; main.cpp reads it (the page only gets its contents, not where it is).
+addEventListener('dragover', e => {
+  if (e.dataTransfer && e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+}, true);
+addEventListener('drop', e => {
+  if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (wv && e.dataTransfer.files.length) wv.postMessageWithAdditionalObjects('drop', Array.from(e.dataTransfer.files));
+}, true);
+
+// ---- dialogs ----
+let modalDone = null;
+function modalOpen() { return !$('modal').hidden; }
+
+// Shows a dialog `build` fills in; resolves with what it closes with (null for Esc).
+function openModal(build, wide = false) {
+  if (modalDone) modalDone(null);
+  closeMenus();
+  return new Promise(resolve => {
+    const box = $('modal').firstElementChild;
+    box.className = 'dialog' + (wide ? ' wide' : '');
+    box.textContent = '';
+    modalDone = v => {
+      modalDone = null;
+      $('modal').hidden = true;
+      app.inert = false;
+      box.textContent = '';
+      if (active && !find.open) active.ta.focus({ preventScroll: true });
+      resolve(v);
+    };
+    build(box, v => modalDone && modalDone(v));
+    $('modal').hidden = false;
+    app.inert = true;
+    const first = box.querySelector('[autofocus]') || box.querySelector('input, .btn.primary');
+    if (first) first.focus();
+  });
+}
+
+function modalKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); modalDone && modalDone(null); }
+  else if (e.key === 'Enter' && !e.target.matches('select, button')) {
+    const primary = $('modal').querySelector('.btn.primary');
+    if (primary) { e.preventDefault(); primary.click(); }
+  }
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function buttonsRow(list, done) {
+  const row = el('div', 'buttons');
+  for (const [value, label, primary] of list) {
+    const b = el('button', 'btn' + (primary ? ' primary' : ''), label);
+    b.onclick = () => done(value);
+    row.append(b);
+  }
+  return row;
+}
+
+// A question with buttons ([value, label, primary]); resolves with the value, or null.
+function ask({ title, text, buttons }) {
+  return openModal((box, done) => box.append(el('h2', '', title), el('p', '', text), buttonsRow(buttons, done)));
+}
+
+// One line of input; `check` returns what's wrong with it, or ''. Resolves with it, or null.
+function promptLine({ title, label, value, button, check }) {
+  return openModal((box, done) => {
+    const input = el('input', 'text-input');
+    input.value = value;
+    input.setAttribute('autocomplete', 'off');
+    input.autofocus = true;
+    const err = el('div', 'err');
+    const lab = el('label', 'line', label);
+    box.append(el('h2', '', title), lab, input, err, buttonsRow([['ok', button, true], ['cancel', '取消']], v => {
+      if (v !== 'ok') return done(null);
+      const bad = check(input.value);
+      err.textContent = bad;
+      input.classList.toggle('bad', !!bad);
+      if (!bad) done(input.value);
+    }));
+    setTimeout(() => input.select());
+  });
+}
+
+let fontList = null;
+function openSettings() {
+  return openModal(box => {
+    const st = S.settings;
+    box.innerHTML = `
+      <div class="set-head"><h2>設定</h2><button class="icon-btn" id="set-close" title="關閉 (Esc)"><i class="ico">&#xE711;</i></button></div>
+      <div class="set-body">
+        <h3>外觀</h3>
+        <div class="set-row"><span class="what">主題</span>
+          <div class="seg" id="set-theme"><button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button></div></div>
+        <h3>字型</h3>
+        <div class="set-row"><span class="what">字型</span><select class="select" id="set-font"></select></div>
+        <div class="set-row"><span class="what">樣式</span><select class="select" id="set-style">
+          <option value="0">一般</option><option value="1">粗體</option><option value="2">斜體</option><option value="3">粗斜體</option></select></div>
+        <div class="set-row"><span class="what">大小</span><select class="select" id="set-size"></select></div>
+        <div class="preview">The quick brown fox jumps over the lazy dog. 0123456789\n永和九年，歲在癸丑。　中文字型預覽 →{}[]</div>
+        <h3>編輯</h3>
+        <div class="set-row"><span class="what">自動換行<small>太長的行在視窗邊緣折到下一行顯示，檔案本身不會改變。</small></span><input type="checkbox" class="switch" id="set-wrap"></div>
+        <div class="set-row"><span class="what">拼字檢查<small>在拼錯的英文字下面畫紅線，右鍵可以選建議的拼法。</small></span><input type="checkbox" class="switch" id="set-spell"></div>
+        <div class="set-row"><span class="what">Tab 寬度</span><select class="select" id="set-tab"><option>2</option><option>4</option><option>8</option></select></div>
+        <h3>新文件</h3>
+        <div class="set-row"><span class="what">編碼</span><select class="select" id="set-enc"></select></div>
+        <div class="set-row"><span class="what">換行字元</span><select class="select" id="set-eol"></select></div>
+        <h3>啟動</h3>
+        <div class="set-row"><span class="what">繼續上次的工作階段<small>關閉時不必存檔：開著的索引標籤和還沒儲存的內容，下次開啟都會還原。關掉這個選項，關閉時會一一詢問要不要儲存。</small></span><input type="checkbox" class="switch" id="set-restore"></div>
+      </div>
+      <div class="set-foot"><span class="grow" id="set-version"></span><button class="btn primary" id="set-done">完成</button></div>`;
+    const q = id => box.querySelector('#' + id);
+    q('set-version').textContent = '記事本 ' + S.version;
+    q('set-close').onclick = q('set-done').onclick = () => modalDone(null);
+    q('set-done').autofocus = true;
+
+    const seg = q('set-theme');
+    const showTheme = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.settings.theme));
+    seg.querySelectorAll('button').forEach(b => { b.onclick = () => { setSetting('theme', b.dataset.v); showTheme(); }; });
+    showTheme();
+
+    const fontSel = q('set-font');
+    const fillFonts = names => {
+      fontSel.textContent = '';
+      const list = names.includes(st.font) ? names : [st.font, ...names];
+      for (const n of list) fontSel.append(new Option(n, n, false, n === st.font));
+    };
+    fillFonts(fontList || [st.font]);
+    if (!fontList) call('fonts').then(r => { fontList = r.fonts || []; if (fontSel.isConnected) fillFonts(fontList); });
+    fontSel.onchange = () => setSetting('font', fontSel.value);
+
+    const style = q('set-style');
+    style.value = String((st.bold ? 1 : 0) + (st.italic ? 2 : 0));
+    style.onchange = () => { const v = Number(style.value); S.settings.italic = v >= 2; setSetting('bold', v % 2 === 1); };
+
+    const size = q('set-size');
+    const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+    if (!sizes.includes(st.size)) sizes.push(st.size), sizes.sort((a, b) => a - b);
+    for (const n of sizes) size.append(new Option(n + ' pt', n, false, n === st.size));
+    size.onchange = () => setSetting('size', Number(size.value));
+
+    const toggle = (id, key) => { const c = q(id); c.checked = st[key]; c.onchange = () => setSetting(key, c.checked); };
+    toggle('set-wrap', 'wrap');
+    toggle('set-spell', 'spellcheck');
+    toggle('set-restore', 'restore');
+
+    const tab = q('set-tab');
+    tab.value = String(st.tabSize);
+    tab.onchange = () => setSetting('tabSize', Number(tab.value));
+
+    const enc = q('set-enc');
+    for (const [id, label] of saveEncodings(S.acp, st.newEnc)) enc.append(new Option(label, id, false, id === st.newEnc));
+    enc.onchange = () => setSetting('newEnc', enc.value);
+    const eol = q('set-eol');
+    for (const [id, label] of Object.entries(EOLS)) eol.append(new Option(label, id, false, id === st.newEol));
+    eol.onchange = () => setSetting('newEol', eol.value);
+  }, true);
+}
+
+// ---- toast ----
+let toastTimer = 0;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+}
+
+send('ready');
+</script>
+</body>
+</html>
