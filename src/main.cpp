@@ -1,8 +1,8 @@
-// Notepad: one Win32 window hosting one WebView2 that shows src/ui.html (resource 2 in res/app.rc).
+// Amber Notepad (琥珀記事本): one Win32 window hosting one WebView2 that shows src/ui.html (resource 2 in res/app.rc).
 // The page is the whole editor. This file makes the window, keeps the view behaving like an app
 // rather than a browser, and does what a page can't do on its own:
 // - read and write files in their encoding (src/textio.h), and show the open and save dialogs;
-// - keep the session between runs in %LOCALAPPDATA%\Notepad: state.json (written by the page),
+// - keep the session between runs in %LOCALAPPDATA%\AmberNotepad: state.json (written by the page),
 //   buffers\<tab id>.txt (each tab's unsaved text) and window.bin (the window's place and colors);
 // - keep to one window: a second launch hands its files to the first and exits;
 // - pass on files from the command line or dropped on the window, and the clipboard for the menu.
@@ -31,9 +31,9 @@ using Microsoft::WRL::Make;
 
 namespace {
 
-constexpr wchar_t kAppName[] = L"記事本";
-constexpr wchar_t kClass[] = L"Weili920.Notepad";        // a second launch finds the window by it
-constexpr wchar_t kMutex[] = L"Local\\Weili920.Notepad";  // held by the copy that owns the window
+constexpr wchar_t kAppName[] = L"琥珀記事本";
+constexpr wchar_t kClass[] = L"Weili920.AmberNotepad";        // a second launch finds the window by it
+constexpr wchar_t kMutex[] = L"Local\\Weili920.AmberNotepad";  // held by the copy that owns the window
 constexpr ULONG_PTR kCopyFiles = 0x4E50;                   // WM_COPYDATA from a second launch
 constexpr int kUiResource = 2;                             // res/app.rc
 // The page's --chrome color in each theme (src/ui.html), shown before the page first paints.
@@ -176,14 +176,14 @@ std::wstring Stamp(const std::wstring& path) {
   return StampOf(a.ftLastWriteTime, (ULONGLONG)a.nFileSizeHigh << 32 | a.nFileSizeLow);
 }
 
-// ---------- our own data: %LOCALAPPDATA%\Notepad ----------
+// ---------- our own data: %LOCALAPPDATA%\AmberNotepad ----------
 
 // Where WebView2 keeps its cache and this file the session: away from the exe, so the exe can sit
 // anywhere on its own. Empty if Windows can't say (then nothing is remembered).
 std::wstring DataDir() {
   PWSTR base = nullptr;
   std::wstring dir;
-  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) dir = std::wstring(base) + L"\\Notepad";
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) dir = std::wstring(base) + L"\\AmberNotepad";
   CoTaskMemFree(base);
   return dir;
 }

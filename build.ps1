@@ -1,4 +1,4 @@
-# Build out\notepad.exe with MSVC.  Run: powershell -ExecutionPolicy Bypass -File build.ps1
+# Build out\amber-notepad.exe with MSVC.  Run: powershell -ExecutionPolicy Bypass -File build.ps1
 # With -Test it builds and runs tests\textio.test.cpp instead (no WebView2 SDK needed).
 # Needs Visual Studio (Build Tools is enough) with the "Desktop development with C++" workload.
 # The WebView2 SDK is fetched from nuget.org on first build into third_party\ (not committed).
@@ -49,11 +49,12 @@ $loader = "$wv2\build\native\x64\WebView2LoaderStatic.lib"
 # /O1 + /GL + /OPT:REF,ICF for size; /MT so users need no VC++ redistributable.
 $libs = "user32.lib gdi32.lib ole32.lib shell32.lib advapi32.lib dwmapi.lib uuid.lib"
 # res\app.rc embeds src\ui.html, so a page change needs a rebuild too.
+$exe = "out\amber-notepad.exe"
 $cmd = "rc /nologo /fo out\app.res res\app.rc && " +
-       "cl $cflags /O1 /GL /Gy /MT /I`"$inc`" src\main.cpp out\app.res /Fo:out\ /Fe:out\notepad.exe " +
+       "cl $cflags /O1 /GL /Gy /MT /I`"$inc`" src\main.cpp out\app.res /Fo:out\ /Fe:$exe " +
        "/link /LTCG /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS /MANIFEST:EMBED `"$loader`" $libs"
 cmd /c "`"$vcvars`" >nul && $cmd"
 if ($LASTEXITCODE -ne 0) { Write-Host "Build failed ($LASTEXITCODE)"; exit 1 }
 
-$size = [math]::Round((Get-Item out\notepad.exe).Length / 1KB)
-Write-Host "`nDone -> out\notepad.exe ($size KB)"
+$size = [math]::Round((Get-Item $exe).Length / 1KB)
+Write-Host "`nDone -> $exe ($size KB)"

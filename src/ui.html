@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<title>記事本</title>
+<title>琥珀記事本</title>
 <style>
   /* --chrome must match kDarkChrome / kLightChrome in main.cpp: the window shows it before the page. */
   :root {
@@ -523,6 +523,7 @@ function loadState(raw) {
 
 // ---------- page ----------
 
+const APP_NAME = '琥珀記事本';  // also <title>, main.cpp kAppName and res/app.rc
 const $ = id => document.getElementById(id);
 const app = $('app'), tabsEl = $('tabs'), editors = $('editors'), backdrop = $('backdrop'), findBox = $('find');
 const findInput = $('find-input'), replaceInput = $('replace-input'), findField = $('find-field'), findCount = $('find-count');
@@ -728,7 +729,7 @@ async function closeOthers(keep, onlyRight) {
 async function confirmDiscard(t) {
   activate(t);
   const choice = await ask({
-    title: '記事本', text: `要儲存「${tabName(t)}」的變更嗎？`,
+    title: APP_NAME, text: `要儲存「${tabName(t)}」的變更嗎？`,
     buttons: [['save', '儲存', true], ['discard', '不要儲存'], ['cancel', '取消']],
   });
   if (choice === 'save') return save(t);
@@ -815,7 +816,7 @@ function tabMenu(t) {
 
 function updateTitle() {
   const t = active;
-  const title = t ? `${t.dirty ? '*' : ''}${tabName(t)} - 記事本` : '記事本';
+  const title = t ? `${t.dirty ? '*' : ''}${tabName(t)} - ${APP_NAME}` : APP_NAME;
   if (title !== updateTitle.last) send('title', updateTitle.last = title);
 }
 
@@ -1830,7 +1831,7 @@ function openSettings() {
       </div>
       <div class="set-foot"><span class="grow" id="set-version"></span><button class="btn primary" id="set-done">完成</button></div>`;
     const q = id => box.querySelector('#' + id);
-    q('set-version').textContent = '記事本 ' + S.version;
+    q('set-version').textContent = APP_NAME + ' ' + S.version;
     q('set-close').onclick = q('set-done').onclick = () => modalDone(null);
     q('set-done').autofocus = true;
 

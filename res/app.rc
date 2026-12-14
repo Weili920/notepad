@@ -20,11 +20,11 @@ BEGIN
   BEGIN
     BLOCK "040404B0"
     BEGIN
-      VALUE "FileDescription", "記事本"
+      VALUE "FileDescription", "琥珀記事本"
       VALUE "FileVersion", APP_VERSION
-      VALUE "ProductName", "記事本"
+      VALUE "ProductName", "琥珀記事本"
       VALUE "ProductVersion", APP_VERSION
-      VALUE "OriginalFilename", "notepad.exe"
+      VALUE "OriginalFilename", "amber-notepad.exe"
     END
   END
   BLOCK "VarFileInfo"

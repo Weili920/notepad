@@ -1,4 +1,4 @@
-# Notepad — plan
+# Amber Notepad (琥珀記事本) — plan
 
 A replacement for Windows Notepad: open and edit text files in any common encoding, and keep quick
 notes that survive closing the app without ever being saved to a file.
@@ -9,7 +9,7 @@ notes that survive closing the app without ever being saved to a file.
 - One window with tabs. A file opened from anywhere (the open dialog, Explorer, the command line, a drop) gets a tab, or the tab that already has it comes forward (paths compare without case).
 - A file opened while the active tab is untitled and empty takes that tab's place.
 - A file's tab is named after the file. An untitled tab is named after its first line with text (up to 32 characters), so notes are easy to tell apart; an empty one is 未命名.
-- A dot replaces the close button while a tab has unsaved changes (the × still shows on hover). The window title is `<name> - 記事本`, with `*` in front when there are unsaved changes.
+- A dot replaces the close button while a tab has unsaved changes (the × still shows on hover). The window title is `<name> - 琥珀記事本`, with `*` in front when there are unsaved changes.
 - New tab: Ctrl+N or Ctrl+T, the + button, or a double click on the empty part of the tab bar. New tabs go at the end.
 - Close: Ctrl+W / Ctrl+F4, the ×, or a middle click. Unsaved changes ask 儲存 / 不要儲存 / 取消. Closing the last tab closes the window, as in Notepad.
 - Switch: Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+PgDn / Ctrl+PgUp, Ctrl+1–8 (Ctrl+9: the last tab). Drag a tab to move it; the wheel scrolls the tab bar when tabs overflow.
@@ -28,7 +28,7 @@ notes that survive closing the app without ever being saved to a file.
 - **Recent files**: 檔案 › 最近開啟的檔案 lists the last 15 opened or saved, with their folder; 清除清單 empties it. One that is gone is dropped from the list when chosen. Opened and saved files also go into Windows' recent items (the taskbar jump list).
 - **Changed elsewhere**: when the window comes to the front, each tab's file is checked (its last write time and size). A tab without unsaved changes reloads quietly and says so. One with changes shows a bar: 重新載入 / 保留我的版本. A file that is gone shows a bar (儲存 / 另存新檔…), and the tab is marked changed so its text isn't lost.
 - 重新載入 (檔案 menu, tab menu) reads the file again, asking first if that loses changes.
-- **Command line**: `notepad.exe [file ...]` opens each file. A path that doesn't exist opens an empty tab for it; saving creates it. Arguments starting with `/` (Notepad's switches) are ignored.
+- **Command line**: `amber-notepad.exe [file ...]` opens each file. A path that doesn't exist opens an empty tab for it; saving creates it. Arguments starting with `/` (Notepad's switches) are ignored.
 - **One window**: a second launch passes its files (or, with none, a request for a new tab) to the running window, brings it forward and exits.
 - **Drop** files on the window to open them.
 
@@ -88,7 +88,7 @@ Ctrl+, is not used: the Bopomofo IME takes it for a full-width comma.
 - If the page's process dies, the page is loaded again and comes back from the saved session.
 - The first launch opens the window centered at 980×680 CSS px; later launches where it was closed (maximized too). Minimum 460×300. Windows 11 style overlay scrollbars.
 - Nothing goes online.
-- Data in `%LOCALAPPDATA%\Notepad`: `state.json` (settings, recent files, the tabs), `buffers\` (unsaved text), `window.bin` (window place and the title bar's colors, so the next start opens in them), and WebView2's own folder `EBWebView\`.
+- Data in `%LOCALAPPDATA%\AmberNotepad`: `state.json` (settings, recent files, the tabs), `buffers\` (unsaved text), `window.bin` (window place and the title bar's colors, so the next start opens in them), and WebView2's own folder `EBWebView\`.
 - The page talks to the app in strings: a verb, then its fields on separate lines (the last may span lines). Those with an answer carry a request number, and the answer is JSON `{ re: <number>, ... }`.
   - `ready`; `state\n<json>`; `buffer\n<id>\n<text>`; `drop-buffer\n<id>`; `open`; `read\n<req>\n<path>\n<encoding|auto>`; `save\n<req>\n<path>\n<suggested name>\n<encoding>\n<eol>\n<flags: as, force>\n<text>`; `stat\n<req>\n<path>\n<path>...`; `fonts\n<req>`; `copy\n<text>`; `paste\n<req>`; `title\n<text>`; `theme\n<dark|light>\n#rrggbb`; `reveal\n<path>`; `drop` (with the dropped File objects); `quit`.
   - From the app: `{type: 'init', version, acp, state, buffers, files, newTab}`, `{type: 'file', path, text, enc, eol, stamp}` (or `missing`, `cancelled`, `error`), `{type: 'new-tab'}`, `{type: 'close'}`, `{type: 'activate'}`.

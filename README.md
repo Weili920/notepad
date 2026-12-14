@@ -1,4 +1,4 @@
-# notepad
+# Amber Notepad (琥珀記事本)
 
 A Windows Notepad replacement with tabs and a session that survives closing the window. The
 interface is in Traditional Chinese.
@@ -16,10 +16,11 @@ interface is in Traditional Chinese.
 
 ## Use
 
-1. Download `notepad.exe` from [Releases](../../releases) and put it where it will stay, such as
-   `%LOCALAPPDATA%\Programs\Notepad\`.
+1. Download `amber-notepad.exe` from [Releases](../../releases) and put it where it will stay,
+   such as `%LOCALAPPDATA%\Programs\AmberNotepad\`.
 2. Run it, or open text files with it: right-click a `.txt` file › 開啟檔案 › 選擇其他應用程式 ›
-   在您的電腦上選擇應用程式, pick `notepad.exe`, then 一律.
+   在您的電腦上選擇應用程式, pick `amber-notepad.exe`, then 一律. From then on it is listed as
+   琥珀記事本.
 
 Windows SmartScreen may warn about an unknown publisher the first time, because the exe isn't
 signed. Click "More info", then "Run anyway".
@@ -27,7 +28,7 @@ signed. Click "More info", then "Run anyway".
 The settings are under ⚙ at the right of the menu bar. [docs/PLAN.md](docs/PLAN.md) describes
 every feature and key.
 
-To uninstall, delete the exe and the `%LOCALAPPDATA%\Notepad` folder (your session and settings).
+To uninstall, delete the exe and the `%LOCALAPPDATA%\AmberNotepad` folder (your session and settings).
 
 **Requirements:** Windows 10 or 11 (x64) with the
 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
@@ -43,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
 The script downloads the WebView2 SDK from nuget.org into `third_party\` the first time, then
-builds `out\notepad.exe`. The whole editor is [`src/ui.html`](src/ui.html), embedded in the exe;
+builds `out\amber-notepad.exe`. The whole editor is [`src/ui.html`](src/ui.html), embedded in the exe;
 [`src/main.cpp`](src/main.cpp) is the window around it and does the file work, with the encodings
 in [`src/textio.h`](src/textio.h).
 
