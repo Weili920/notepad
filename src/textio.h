@@ -112,7 +112,7 @@ inline std::wstring Decode(const std::string& b, Encoding e) {
 }
 
 // Text as `e`'s bytes, with its byte order mark where it has one. *lossy is set when some
-// character has no place in a code page and was written as "?".
+// character has no place in a code page and was written as "?" (one per character).
 inline std::string Encode(const std::wstring& w, Encoding e, bool* lossy) {
   *lossy = false;
   std::string b;
@@ -143,12 +143,29 @@ inline std::string Encode(const std::wstring& w, Encoding e, bool* lossy) {
       if (w.empty()) return b;
       // GB18030 and the like refuse these arguments; they can encode everything anyway.
       const bool check = e.cp != 54936 && e.cp < 50000;
+      // None of those has characters beyond U+FFFF. Each is two UTF-16 units, which Windows would
+      // write as two "?", so it becomes one "?" here first.
+      std::wstring s;
+      bool astral = false;
+      if (check) {
+        s.reserve(w.size());
+        for (size_t i = 0; i < w.size(); ++i) {
+          if (IS_HIGH_SURROGATE(w[i]) && i + 1 < w.size() && IS_LOW_SURROGATE(w[i + 1])) {
+            s += L'?';
+            astral = true;
+            ++i;
+          } else {
+            s += w[i];
+          }
+        }
+      }
+      const std::wstring& in = check ? s : w;
       BOOL used = FALSE;
       const DWORD flags = check ? WC_NO_BEST_FIT_CHARS : 0;
-      const int len = WideCharToMultiByte(e.cp, flags, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+      const int len = WideCharToMultiByte(e.cp, flags, in.data(), (int)in.size(), nullptr, 0, nullptr, nullptr);
       b.resize(len);
-      WideCharToMultiByte(e.cp, flags, w.data(), (int)w.size(), b.data(), len, nullptr, check ? &used : nullptr);
-      *lossy = used != FALSE;
+      WideCharToMultiByte(e.cp, flags, in.data(), (int)in.size(), b.data(), len, nullptr, check ? &used : nullptr);
+      *lossy = used != FALSE || astral;
       return b;
     }
   }

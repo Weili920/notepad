@@ -63,8 +63,10 @@ void TestEncodings() {
 
   Encoding big5{Kind::CodePage, 950};
   bool lossy = false;
-  Encode(L"中文 \U0001F600", big5, &lossy);
-  Check(lossy, "emoji can't be Big5");
+  Check(Encode(L"中文 \U0001F600!", big5, &lossy) == "\xA4\xA4\xA4\xE5 ?!" && lossy, "emoji can't be Big5: one ?, not two");
+  Encode(L"\U0001F600", big5, &lossy);
+  Check(lossy, "an emoji alone is lossy too");
+  Check(Encode(L"a\xD800" "b", big5, &lossy) == "a?b" && lossy, "a lone surrogate is one ?");
   Encode(L"é", big5, &lossy);
   Check(lossy, "no best-fit: e-acute isn't written as e");
 

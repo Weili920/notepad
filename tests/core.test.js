@@ -72,6 +72,13 @@ test('suggested file names', () => {
   assert.equal(suggestName('x'.repeat(60)), 'x'.repeat(40) + '.txt');
 });
 
+const cssString = get('cssString');
+test('CSS strings for the printed page header', () => {
+  assert.equal(cssString('notes.txt'), '"notes.txt"');
+  assert.equal(cssString('a "b" \\c'), '"a \\"b\\" \\\\c"');
+  assert.equal(cssString('x\ny\tz'), '"x y z"', 'control characters become spaces');
+});
+
 const buildSearch = get('buildSearch'), findNext = get('findNext'), findPrev = get('findPrev');
 const allMatches = get('allMatches'), replacementFor = get('replacementFor'), replacePattern = get('replacePattern');
 const countReplacements = get('countReplacements'), matchIn = get('matchIn');

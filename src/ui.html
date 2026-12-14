@@ -230,6 +230,12 @@
            box-shadow: var(--shadow); font-size: 12.5px; overflow-wrap: anywhere; }
 
   #print { display: none; }
+  /* Printed pages carry our own header (the tab's name, added by printActive) and page numbers.
+     Any margin box here also stops Edge's header and footer, which would show the page's data: URL. */
+  @page {
+    margin: 18mm 16mm;
+    @bottom-center { content: counter(page) " / " counter(pages); font: 9pt 'Segoe UI', 'Microsoft JhengHei UI', sans-serif; color: #555; }
+  }
   @media print {
     html, body { height: auto; overflow: visible; background: #fff; }
     html:not(.ready) body { opacity: 1; }
@@ -361,6 +367,9 @@ function suggestName(text) {
 }
 
 // ---- search ----
+// A CSS string literal, for the printed page header.
+function cssString(s) { return '"' + s.replace(/[\\"]/g, '\\$&').replace(/[\0-\x1f\x7f]/g, ' ') + '"'; }
+
 function escapeRegExp(s) { return s.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'); }
 
 // A RegExp (global, multiline) for what the find box asks, { error } when the pattern is wrong,
@@ -1188,10 +1197,13 @@ async function gotoLine() {
 }
 
 function printActive() {
-  const pre = $('print'), title = document.title;
+  const pre = $('print'), title = document.title, name = tabName(active);
+  const head = document.head.appendChild(document.createElement('style'));
+  head.textContent = `@page { @top-center { content: ${cssString(name)};
+    font: 9pt 'Segoe UI', 'Microsoft JhengHei UI', sans-serif; color: #555; } }`;
   pre.textContent = active.ta.value;
-  document.title = tabName(active);  // the page header shows it
-  addEventListener('afterprint', () => { pre.textContent = ''; document.title = title; }, { once: true });
+  document.title = name;  // the name "Save as PDF" suggests
+  addEventListener('afterprint', () => { pre.textContent = ''; head.remove(); document.title = title; }, { once: true });
   window.print();
 }
 

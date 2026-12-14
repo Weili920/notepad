@@ -18,7 +18,7 @@ notes that survive closing the app without ever being saved to a file.
 ### Files
 - **Encodings** (detected on opening, in this order): a byte order mark (UTF-8, UTF-16 LE/BE); UTF-16 without one when every other byte of the start is zero; UTF-8 when the bytes are valid UTF-8 (plain ASCII included); otherwise the ANSI code page (Big5 on a Taiwanese Windows). The open dialog's 編碼 box can force one instead of 自動偵測.
 - The status bar's encoding opens a menu: 儲存時使用 (UTF-8, 含 BOM 的 UTF-8, UTF-16 LE, UTF-16 BE, ANSI, and the file's own if it's another code page), and 以其他編碼重新開啟 (those plus Big5, GBK, GB18030, Shift-JIS, Korean, Windows-1252). Choosing an encoding to save in marks the tab changed.
-- **Saving in an encoding that can't hold every character** (ANSI and other code pages) asks first: 改用 UTF-8 儲存 / 仍要儲存 (those characters become `?`) / 取消. Unmappable characters are never written as a look-alike.
+- **Saving in an encoding that can't hold every character** (ANSI and other code pages) asks first: 改用 UTF-8 儲存 / 仍要儲存 (each such character becomes one `?`, an emoji too) / 取消. Unmappable characters are never written as a look-alike.
 - **Line ends**: the editor works with `\n`. On opening, the kind the file uses most is kept for saving (CRLF, LF or CR; a tie goes to CRLF); a file that mixes them says so and is saved with that one kind. A file with no line end uses the default for new files. The status bar's line ends open a menu to change it (marks the tab changed).
 - **New files** use the encoding and line ends set in 設定 (default UTF-8, CRLF).
 - **Save** (Ctrl+S) writes over the file in place, so it keeps its attributes, permissions and links. An untitled tab asks where, suggesting its first line as the name. **Save as** (Ctrl+Shift+S) asks always, with the 編碼 box. **Save all** (Ctrl+Alt+S) saves every tab with changes, asking for untitled ones; cancelling one stops it.
@@ -44,7 +44,7 @@ notes that survive closing the app without ever being saved to a file.
 - Tab inserts a tab character. 編輯 › 剪下/複製/貼上/刪除/全選 act on the text, through the Windows clipboard (CRLF line ends on the way out).
 - **F5** inserts the time and date as a Taiwanese Windows writes them: `下午 03:25 2026/12/4`.
 - **Go to line** (Ctrl+G): a line number between 1 and the last line; anything else says what's wrong.
-- **Print** (Ctrl+P): Edge's print dialog with the tab's text only, in the editor's font at 10.5 pt, wrapped; the page header carries the tab's name.
+- **Print** (Ctrl+P): Edge's print dialog with the tab's text only, in the editor's font at 10.5 pt, wrapped; the page header carries the tab's name and the footer the page number (`1 / 3`). Edge's own header and footer (date, page address) don't show.
 
 ### Find and replace
 - Ctrl+F opens the find box at the top right, with the selection in it when it is one line of up to 200 characters. Ctrl+H opens it with the replace row. The chevron on its left toggles the replace row.
