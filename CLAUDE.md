@@ -32,4 +32,5 @@
 ## 慣例
 - 介面文字用繁體中文；code、註解、md 文件用英文
 - `.ps1` 只用 ASCII（PowerShell 5.1 會把無 BOM 的檔案當 ANSI 讀）
-- 快捷鍵避開輸入法會攔的組合（Ctrl+, Ctrl+. 等全形標點）
+- 快捷鍵：預設值在 ui.html core 的 `DEFAULT_KEYS`，使用者改的存在 `settings.keys`（只存改過的指令）。新指令要同時加進 `COMMANDS` 和 `DEFAULT_KEYS`（沒有預設鍵就給 `[]`）；`COMMANDS` 的 `key` 只給固定鍵（復原、剪下等）
+  - 預設值要避開輸入法會攔的組合（Ctrl+, Ctrl+. 等全形標點）和顯示卡軟體的全域快捷鍵（AMD Software 攔 Ctrl+Shift+S，所以另存新檔另給 F12）。被攔走的鍵頁面完全收不到

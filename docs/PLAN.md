@@ -62,26 +62,37 @@ notes that survive closing the app without ever being saved to a file.
 - **Font**: any installed font family, 一般/粗體/斜體/粗斜體, 8–72 pt (default Consolas 11 pt). Chinese text falls back to Microsoft JhengHei.
 
 ### Settings (⚙ at the right of the menu bar, or 檢視 › 設定…/字型…)
-- Changes apply as they are made and are kept: theme; font, style and size with a preview; word wrap; spell check (off by default); tab width 2/4/8 (default 4); the encoding and line ends of new files; 繼續上次的工作階段. The version is at the bottom.
+- Changes apply as they are made and are kept: theme; font, style and size with a preview; word wrap; spell check (off by default); tab width 2/4/8 (default 4); the encoding and line ends of new files; 繼續上次的工作階段; shortcuts (below). The version is at the bottom.
 
 ### Keys
+The defaults below. Those in the first part of the table can be changed in 設定 › 快捷鍵, which also offers commands with no default key (重新載入, 結束, 狀態列, 設定…):
+- Each command lists its keys; × removes one, + records a new one (up to 4), ↺ (shown on changed commands) goes back to its defaults; 全部還原預設 resets them all.
+- Recording takes the next key pressed. It needs Ctrl or Alt, except F1–F24. Refused, with the reason, and still recording: plain or Shift+ typing keys, the fixed keys below, Alt+F4, Ctrl+Space (the IME's), and arrows, Home/End, Backspace/Delete, Insert, Enter, Esc, Space with any modifier. Esc stops recording.
+- A key another command has asks 改用在這裡 / 取消; taking it removes it from that command.
+- Keys the IME or another program takes first (e.g. Ctrl+, or AMD Software's Ctrl+Shift+S) never reach the page, so recording shows nothing for them; the dialog says so.
+- Only changed commands are kept (`settings.keys`, each with its whole list), so the others follow the defaults when those change. Menus and button tooltips show each command's first key.
+
 | Keys | Does |
 |---|---|
 | Ctrl+N, Ctrl+T | New tab |
 | Ctrl+O | Open |
-| Ctrl+S / Ctrl+Shift+S / Ctrl+Alt+S | Save / Save as / Save all |
+| Ctrl+S / Ctrl+Shift+S, F12 / Ctrl+Alt+S | Save / Save as / Save all |
 | Ctrl+P | Print |
 | Ctrl+W, Ctrl+F4 | Close tab |
-| Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PgDn, Ctrl+PgUp, Ctrl+1–9 | Switch tabs |
+| Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PgDn, Ctrl+PgUp | Next / previous tab |
 | Ctrl+F / Ctrl+H | Find / Replace |
 | F3 / Shift+F3 | Next / previous match |
 | Ctrl+G | Go to line |
 | F5 | Time and date |
-| Ctrl+plus, Ctrl+minus, Ctrl+0, Ctrl+wheel | Zoom |
+| Ctrl+plus, Ctrl+minus, Ctrl+0 | Zoom |
 | Alt+Z | Word wrap |
+| **Fixed** | |
+| Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z), Ctrl+X, Ctrl+C, Ctrl+V (Ctrl+Shift+V), Ctrl+A | Undo, redo, cut, copy, paste, select all |
+| Ctrl+1–8, Ctrl+9 | Go to that tab, the last tab |
+| Ctrl+wheel | Zoom |
 | Alt+F / Alt+E / Alt+V | Open the 檔案 / 編輯 / 檢視 menu (then arrows, Enter, Esc) |
 
-Ctrl+, is not used: the Bopomofo IME takes it for a full-width comma.
+Ctrl+, is not a default: the Bopomofo IME takes it for a full-width comma. F12 is there for Save as because AMD Software takes Ctrl+Shift+S on its own.
 
 ### App shell
 - Browser behavior is off: no browser shortcuts (F5, Ctrl+F… go to the page), no DevTools, no page zoom or pinch zoom, no swipe navigation, no autofill. Nothing may navigate away from the page once loaded (a stray drop would otherwise replace it). Right-click opens a menu only in text fields.

@@ -223,6 +223,26 @@
   .preview { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
              font-family: var(--ed-font); font-size: var(--ed-size); font-weight: var(--ed-weight); font-style: var(--ed-style);
              line-height: 1.45; white-space: pre; overflow: hidden; }
+  .keys-head { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .set-body .keys-head h3 { margin: 6px 0; }
+  .key-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .key-row .what { flex: 1; min-width: 0; }
+  .key-row .chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 8px; border: 1px solid var(--popup-line);
+          border-radius: 5px; background: var(--field); color: var(--ink); font-size: 12px; white-space: nowrap; }
+  .chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px;
+                 background: none; color: var(--muted); }
+  .chip button .ico { font-size: 9px; }
+  .chip button:hover { background: var(--hover); color: var(--ink); }
+  button.chip.add { padding: 0 9px; color: var(--muted); }
+  button.chip.add:hover { background: var(--hover); color: var(--ink); }
+  button.chip.rec { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .key-row .reset { visibility: hidden; }
+  .key-row.changed .reset { visibility: visible; }
+  button.chip.add .ico { font-size: 10px; }
+  .key-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0 8px; color: var(--ink-2); font-size: 12px; }
+  .key-msg.bad { color: var(--bad); }
+  .keys-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
   .set-foot { display: flex; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 
   #toast { position: fixed; left: 50%; bottom: 44px; z-index: 60; max-width: min(640px, calc(100vw - 40px)); transform: translateX(-50%);
@@ -249,7 +269,7 @@
 <div id="app">
   <header id="tabbar">
     <div id="tabs" role="tablist"></div>
-    <button id="new-tab" class="icon-btn" tabindex="-1" title="新增索引標籤 (Ctrl+N)"><i class="ico">&#xE710;</i></button>
+    <button id="new-tab" class="icon-btn" tabindex="-1" data-tip="新增索引標籤" data-cmd="newTab"><i class="ico">&#xE710;</i></button>
   </header>
   <nav id="menubar">
     <button class="menu-btn" data-menu="file" tabindex="-1">檔案</button>
@@ -262,7 +282,7 @@
   <main id="editors">
     <div id="backdrop" aria-hidden="true" hidden></div>
     <div id="find" role="search" hidden>
-      <button id="find-mode" class="icon-btn small" tabindex="-1" title="切換取代 (Ctrl+H)"><i class="ico">&#xE76C;</i></button>
+      <button id="find-mode" class="icon-btn small" tabindex="-1" data-tip="切換取代" data-cmd="replace"><i class="ico">&#xE76C;</i></button>
       <div class="find-rows">
         <div class="find-row">
           <div class="find-field" id="find-field">
@@ -272,8 +292,8 @@
             <button class="opt" id="opt-word" tabindex="-1" title="全字拼寫須相符" aria-pressed="false"><u>ab</u></button>
             <button class="opt" id="opt-regex" tabindex="-1" title="使用規則運算式" aria-pressed="false">.*</button>
           </div>
-          <button id="find-prev" class="icon-btn small" tabindex="-1" title="上一個 (Shift+F3)"><i class="ico">&#xE74A;</i></button>
-          <button id="find-next" class="icon-btn small" tabindex="-1" title="下一個 (F3)"><i class="ico">&#xE74B;</i></button>
+          <button id="find-prev" class="icon-btn small" tabindex="-1" data-tip="上一個" data-cmd="findPrev"><i class="ico">&#xE74A;</i></button>
+          <button id="find-next" class="icon-btn small" tabindex="-1" data-tip="下一個" data-cmd="findNext"><i class="ico">&#xE74B;</i></button>
           <button id="find-close" class="icon-btn small" tabindex="-1" title="關閉 (Esc)"><i class="ico">&#xE711;</i></button>
         </div>
         <div class="find-row" id="replace-row" hidden>
@@ -310,7 +330,7 @@ const CODEPAGES = {
 const ENC_RE = /^(utf8|utf8bom|utf16le|utf16be|cp\d{1,5})$/;
 const DEFAULTS = {
   theme: 'system', font: 'Consolas', size: 11, bold: false, italic: false, wrap: true, statusBar: true,
-  zoom: 100, tabSize: 4, spellcheck: false, restore: true, newEnc: 'utf8', newEol: 'crlf',
+  zoom: 100, tabSize: 4, spellcheck: false, restore: true, newEnc: 'utf8', newEol: 'crlf', keys: {},
 };
 const ZOOM_MIN = 10, ZOOM_MAX = 500;
 
@@ -492,8 +512,80 @@ function shortcutOf(e) {
   else if (e.code === 'Equal' || e.code === 'NumpadAdd') k = 'Plus';
   else if (e.code === 'Minus' || e.code === 'NumpadSubtract') k = 'Minus';
   else if (e.code === 'Comma') k = ',';
+  else if (e.code === 'Space') k = 'Space';
+  else if (k === '+') k = 'Plus';
   else if (k && k.length === 1) k = k.toUpperCase();
   return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
+}
+
+// The shortcuts 設定 › 快捷鍵 can change: command id → its keys, spelled as shortcutOf spells them.
+// settings.keys holds only the commands whose keys were changed, with all their keys.
+const DEFAULT_KEYS = {
+  newTab: ['Ctrl+N', 'Ctrl+T'], open: ['Ctrl+O'], save: ['Ctrl+S'], saveAs: ['Ctrl+Shift+S', 'F12'],
+  saveAll: ['Ctrl+Alt+S'], reload: [], print: ['Ctrl+P'], closeTab: ['Ctrl+W', 'Ctrl+F4'], exit: [],
+  find: ['Ctrl+F'], replace: ['Ctrl+H'], findNext: ['F3'], findPrev: ['Shift+F3'], gotoLine: ['Ctrl+G'],
+  timeDate: ['F5'], zoomIn: ['Ctrl+Plus', 'Ctrl+Shift+Plus'], zoomOut: ['Ctrl+Minus'], zoomReset: ['Ctrl+0'],
+  wrap: ['Alt+Z'], statusBar: [], settings: [],
+  nextTab: ['Ctrl+Tab', 'Ctrl+PageDown'], prevTab: ['Ctrl+Shift+Tab', 'Ctrl+PageUp'],
+};
+const MAX_KEYS = 4;  // per command
+const SHORTCUT_RE = /^(Ctrl\+)?(Alt\+)?(Shift\+)?([^+\s]+)$/;
+// Keys that stay as they are: the text box's own, tab switching by number, the menus.
+const FIXED_KEYS = {
+  'Ctrl+Z': '復原', 'Ctrl+Y': '取消復原', 'Ctrl+Shift+Z': '取消復原', 'Ctrl+X': '剪下', 'Ctrl+C': '複製',
+  'Ctrl+V': '貼上', 'Ctrl+Shift+V': '貼上', 'Ctrl+A': '全選',
+};
+
+// Why a key can't be a shortcut, or '' when it can.
+function keyProblem(k) {
+  const m = SHORTCUT_RE.exec(k);
+  if (!m) return '無法辨識的按鍵';
+  const [, ctrl, alt, , key] = m;
+  if (/^F([1-9]|1\d|2[0-4])$/.test(key)) return k === 'Alt+F4' ? '固定用來關閉視窗' : '';
+  if (!ctrl && !alt) return '要搭配 Ctrl 或 Alt（F1–F24 除外），不然會擋住打字';
+  if (FIXED_KEYS[k]) return `固定用來${FIXED_KEYS[k]}`;
+  if (ctrl && !alt && /^[1-9]$/.test(key) && k.length === 6) return '固定用來切換索引標籤';
+  if (!ctrl && alt && /^[FEV]$/.test(key)) return '固定用來開啟選單';
+  if (ctrl && !alt && key === 'Space' && k.length === 10) return '輸入法用來切換中英文';
+  if (/^(Arrow\w+|Home|End|Backspace|Delete|Insert|Enter|Escape|Space)$/.test(key)) return '編輯文字或對話框要用的按鍵';
+  return '';
+}
+
+// How a key reads in menus and 設定: "Ctrl++", "Ctrl+PgDn".
+function keyLabel(k) {
+  return k.replace(/Plus$/, '+').replace(/Minus$/, '-').replace(/PageDown$/, 'PgDn').replace(/PageUp$/, 'PgUp');
+}
+
+// Every command's keys and every key's command, from the defaults and settings.keys. A changed
+// command's keys win over a default one's; a key is never two commands'.
+function keyMap(overrides) {
+  const ids = Object.keys(DEFAULT_KEYS), byKey = {}, byCmd = {};
+  for (const id of ids) for (const k of overrides[id] || []) if (!byKey[k]) byKey[k] = id;
+  for (const id of ids) if (!overrides[id]) for (const k of DEFAULT_KEYS[id]) if (!byKey[k]) byKey[k] = id;
+  for (const id of ids) byCmd[id] = (overrides[id] || DEFAULT_KEYS[id]).filter(k => byKey[k] === id);
+  return { byKey, byCmd };
+}
+
+// settings.keys after giving command `id` exactly `keys`. A key another command had moves here (that
+// command keeps the rest); a command back at its defaults is dropped.
+function withKeys(overrides, id, keys) {
+  const map = keyMap(overrides), out = { ...overrides };
+  const others = new Set(keys.map(k => map.byKey[k]).filter(c => c && c !== id));
+  for (const c of others) out[c] = map.byCmd[c].filter(k => !keys.includes(k));
+  out[id] = keys;
+  for (const c of Object.keys(out)) if (out[c].join('\n') === DEFAULT_KEYS[c].join('\n')) delete out[c];
+  return out;
+}
+
+// settings.keys as read from state.json: known commands, usable keys, no repeats.
+function cleanKeys(v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const id of Object.keys(DEFAULT_KEYS)) {
+    if (!Array.isArray(v[id])) continue;
+    out[id] = [...new Set(v[id].filter(k => typeof k === 'string' && !keyProblem(k)))].slice(0, MAX_KEYS);
+  }
+  return out;
 }
 
 // The saved session (state.json, which only this page writes), checked field by field: anything
@@ -512,6 +604,7 @@ function loadState(raw) {
   if (![2, 4, 8].includes(settings.tabSize)) settings.tabSize = DEFAULTS.tabSize;
   if (!ENC_RE.test(settings.newEnc)) settings.newEnc = DEFAULTS.newEnc;
   if (!EOLS[settings.newEol]) settings.newEol = DEFAULTS.newEol;
+  settings.keys = cleanKeys(src.keys);
 
   const str = v => typeof v === 'string' ? v : '';
   const pair = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && n >= 0) ? v : [0, 0];
@@ -767,7 +860,8 @@ function buildTabEl(t) {
   const el = document.createElement('div');
   el.className = 'tab';
   el.setAttribute('role', 'tab');
-  el.innerHTML = '<span class="tab-title"></span><button class="tab-close" tabindex="-1" title="關閉 (Ctrl+W)"><i class="ico">&#xE711;</i></button>';
+  el.innerHTML = '<span class="tab-title"></span><button class="tab-close" tabindex="-1" data-tip="關閉" data-cmd="closeTab"><i class="ico">&#xE711;</i></button>';
+  keyTip(el.lastChild);
   el.lastChild.addEventListener('click', e => { e.stopPropagation(); closeTab(t); });
   el.addEventListener('pointerdown', e => {
     if (e.button === 1) { e.preventDefault(); closeTab(t); return; }
@@ -813,7 +907,7 @@ function dragTab(t, down) {
 function tabMenu(t) {
   const i = tabs.indexOf(t);
   return [
-    { label: '關閉索引標籤', key: 'Ctrl+W', run: () => closeTab(t) },
+    { label: '關閉索引標籤', key: keyHint('closeTab'), run: () => closeTab(t) },
     { label: '關閉其他索引標籤', disabled: tabs.length < 2, run: () => closeOthers(t, false) },
     { label: '關閉右側的索引標籤', disabled: i === tabs.length - 1, run: () => closeOthers(t, true) },
     '-',
@@ -1229,6 +1323,7 @@ function applySettings() {
   for (const t of tabs) t.ta.spellcheck = st.spellcheck;
   updateStatus();
   if (find.open) renderFind();
+  updateKeyTips();
 }
 
 function setSetting(key, value) {
@@ -1467,14 +1562,15 @@ new ResizeObserver(() => {
 
 // ---- commands, menus, keys ----
 const COMMANDS = {
-  newTab: { label: '新增索引標籤', key: 'Ctrl+N', run: newTab },
-  open: { label: '開啟…', key: 'Ctrl+O', run: () => send('open') },
-  save: { label: '儲存', key: 'Ctrl+S', run: () => save(active) },
-  saveAs: { label: '另存新檔…', key: 'Ctrl+Shift+S', run: () => save(active, true) },
-  saveAll: { label: '全部儲存', key: 'Ctrl+Alt+S', run: saveAll },
+  // `key` only for the fixed keys; the rest come from keymap() (DEFAULT_KEYS and 設定 › 快捷鍵).
+  newTab: { label: '新增索引標籤', run: newTab },
+  open: { label: '開啟…', run: () => send('open') },
+  save: { label: '儲存', run: () => save(active) },
+  saveAs: { label: '另存新檔…', run: () => save(active, true) },
+  saveAll: { label: '全部儲存', run: saveAll },
   reload: { label: '重新載入', run: () => reload(active), disabled: () => !active.path },
-  print: { label: '列印…', key: 'Ctrl+P', run: printActive },
-  closeTab: { label: '關閉索引標籤', key: 'Ctrl+W', run: () => closeTab(active) },
+  print: { label: '列印…', run: printActive },
+  closeTab: { label: '關閉索引標籤', run: () => closeTab(active) },
   exit: { label: '結束', run: requestClose },
   undo: { label: '復原', key: 'Ctrl+Z', run: () => editCommand('undo') },
   redo: { label: '取消復原', key: 'Ctrl+Y', run: () => editCommand('redo') },
@@ -1482,32 +1578,39 @@ const COMMANDS = {
   copy: { label: '複製', key: 'Ctrl+C', run: copy, disabled: () => !selectedText() },
   paste: { label: '貼上', key: 'Ctrl+V', run: paste },
   del: { label: '刪除', key: 'Del', run: () => editCommand('forwardDelete') },
-  find: { label: '尋找…', key: 'Ctrl+F', run: () => openFind(false) },
-  findNext: { label: '尋找下一個', key: 'F3', run: () => findStep(1) },
-  findPrev: { label: '尋找上一個', key: 'Shift+F3', run: () => findStep(-1) },
-  replace: { label: '取代…', key: 'Ctrl+H', run: () => openFind(true) },
-  gotoLine: { label: '移至…', key: 'Ctrl+G', run: gotoLine },
+  find: { label: '尋找…', run: () => openFind(false) },
+  findNext: { label: '尋找下一個', run: () => findStep(1) },
+  findPrev: { label: '尋找上一個', run: () => findStep(-1) },
+  replace: { label: '取代…', run: () => openFind(true) },
+  gotoLine: { label: '移至…', run: gotoLine },
   selectAll: { label: '全選', key: 'Ctrl+A', run: () => { active.ta.focus(); active.ta.select(); } },
-  timeDate: { label: '時間/日期', key: 'F5', run: insertTimeDate },
-  zoomIn: { label: '放大', key: 'Ctrl++', run: () => zoomBy(10) },
-  zoomOut: { label: '縮小', key: 'Ctrl+-', run: () => zoomBy(-10) },
-  zoomReset: { label: '還原預設縮放', key: 'Ctrl+0', run: () => setZoom(100) },
+  timeDate: { label: '時間/日期', run: insertTimeDate },
+  zoomIn: { label: '放大', run: () => zoomBy(10) },
+  zoomOut: { label: '縮小', run: () => zoomBy(-10) },
+  zoomReset: { label: '還原預設縮放', run: () => setZoom(100) },
   statusBar: { label: '狀態列', checked: () => S.settings.statusBar, run: () => setSetting('statusBar', !S.settings.statusBar) },
-  wrap: { label: '自動換行', key: 'Alt+Z', checked: () => S.settings.wrap, run: () => setSetting('wrap', !S.settings.wrap) },
+  wrap: { label: '自動換行', checked: () => S.settings.wrap, run: () => setSetting('wrap', !S.settings.wrap) },
   font: { label: '字型…', run: () => openSettings() },
-  // No Ctrl+, for settings: the Bopomofo IME takes it for a full-width comma.
+  // No Ctrl+, for settings by default: the Bopomofo IME takes it for a full-width comma.
   settings: { label: '設定…', run: () => openSettings() },
-  nextTab: { run: () => activate(tabs[(tabs.indexOf(active) + 1) % tabs.length]) },
-  prevTab: { run: () => activate(tabs[(tabs.indexOf(active) + tabs.length - 1) % tabs.length]) },
+  nextTab: { label: '下一個索引標籤', run: () => activate(tabs[(tabs.indexOf(active) + 1) % tabs.length]) },
+  prevTab: { label: '上一個索引標籤', run: () => activate(tabs[(tabs.indexOf(active) + tabs.length - 1) % tabs.length]) },
 };
-const KEYS = {
-  'Ctrl+N': 'newTab', 'Ctrl+T': 'newTab', 'Ctrl+O': 'open', 'Ctrl+S': 'save', 'Ctrl+Shift+S': 'saveAs',
-  'Ctrl+Alt+S': 'saveAll', 'Ctrl+P': 'print', 'Ctrl+W': 'closeTab', 'Ctrl+F4': 'closeTab',
-  'Ctrl+F': 'find', 'F3': 'findNext', 'Shift+F3': 'findPrev', 'Ctrl+H': 'replace', 'Ctrl+G': 'gotoLine',
-  'F5': 'timeDate', 'Ctrl+Plus': 'zoomIn', 'Ctrl+Shift+Plus': 'zoomIn', 'Ctrl+Minus': 'zoomOut', 'Ctrl+0': 'zoomReset',
-  'Alt+Z': 'wrap', 'Ctrl+Tab': 'nextTab', 'Ctrl+PageDown': 'nextTab',
-  'Ctrl+Shift+Tab': 'prevTab', 'Ctrl+PageUp': 'prevTab',
-};
+
+// The keys now: DEFAULT_KEYS with settings.keys over them, worked out again when those change.
+let keymapOf = null, keymapNow = null;
+function keymap() {
+  if (keymapOf !== S.settings.keys) { keymapOf = S.settings.keys; keymapNow = keyMap(keymapOf); }
+  return keymapNow;
+}
+// A command's first key as menus and tooltips show it, or ''.
+function keyHint(id) {
+  const k = keymap().byCmd[id];
+  return k && k.length ? keyLabel(k[0]) : '';
+}
+// Buttons whose tooltip names a shortcut carry data-tip (the words) and data-cmd (the command).
+function keyTip(n) { const k = keyHint(n.dataset.cmd); n.title = n.dataset.tip + (k ? ` (${k})` : ''); }
+function updateKeyTips() { document.querySelectorAll('[data-cmd]').forEach(keyTip); }
 
 function run(id) {
   const c = COMMANDS[id];
@@ -1516,7 +1619,7 @@ function run(id) {
 
 function item(id) {
   const c = COMMANDS[id];
-  return { label: c.label, key: c.key, run: c.run, disabled: !!(c.disabled && c.disabled()), checked: !!(c.checked && c.checked()) };
+  return { label: c.label, key: c.key || keyHint(id), run: c.run, disabled: !!(c.disabled && c.disabled()), checked: !!(c.checked && c.checked()) };
 }
 
 const MENUS = {
@@ -1717,10 +1820,11 @@ addEventListener('keydown', e => {
     if (tabs.length) activate(n === 9 ? tabs[tabs.length - 1] : tabs[Math.min(n, tabs.length) - 1]);
     return;
   }
-  if (KEYS[k]) {
+  const id = keymap().byKey[k];
+  if (id) {
     e.preventDefault();
     e.stopPropagation();
-    run(KEYS[k]);
+    run(id);
     return;
   }
   if (e.key === 'Escape' && find.open) { e.preventDefault(); closeFind(); }
@@ -1751,6 +1855,7 @@ function openModal(build, wide = false) {
     box.textContent = '';
     modalDone = v => {
       modalDone = null;
+      keyRecorder = null;
       $('modal').hidden = true;
       app.inert = false;
       box.textContent = '';
@@ -1766,6 +1871,12 @@ function openModal(build, wide = false) {
 }
 
 function modalKey(e) {
+  if (keyRecorder) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) keyRecorder(e);
+    return;
+  }
   if (e.key === 'Escape') { e.preventDefault(); modalDone && modalDone(null); }
   else if (e.key === 'Enter' && !e.target.matches('select, button')) {
     const primary = $('modal').querySelector('.btn.primary');
@@ -1840,6 +1951,9 @@ function openSettings() {
         <div class="set-row"><span class="what">換行字元</span><select class="select" id="set-eol"></select></div>
         <h3>啟動</h3>
         <div class="set-row"><span class="what">繼續上次的工作階段<small>關閉時不必存檔：開著的索引標籤和還沒儲存的內容，下次開啟都會還原。關掉這個選項，關閉時會一一詢問要不要儲存。</small></span><input type="checkbox" class="switch" id="set-restore"></div>
+        <div class="keys-head"><h3>快捷鍵</h3><button class="btn small" id="set-keys-reset">全部還原預設</button></div>
+        <div id="set-keys"></div>
+        <p class="keys-note">按 + 再按下想要的組合鍵。復原、取消復原、剪下、複製、貼上、全選、Ctrl+1–9（切換索引標籤）和 Alt+F／E／V（開啟選單）固定不變。被輸入法或其他程式（例如顯示卡軟體）先攔走的組合鍵，這裡收不到，按了不會有反應，請換一組。</p>
       </div>
       <div class="set-foot"><span class="grow" id="set-version"></span><button class="btn primary" id="set-done">完成</button></div>`;
     const q = id => box.querySelector('#' + id);
@@ -1887,7 +2001,86 @@ function openSettings() {
     const eol = q('set-eol');
     for (const [id, label] of Object.entries(EOLS)) eol.append(new Option(label, id, false, id === st.newEol));
     eol.onchange = () => setSetting('newEol', eol.value);
+
+    const keys = q('set-keys');
+    renderKeys(keys);
+    q('set-keys-reset').onclick = () => { setSetting('keys', {}); renderKeys(keys); };
   }, true);
+}
+
+// ---- 設定 › 快捷鍵 ----
+let keyRecorder = null;  // while a row waits for a key, modalKey hands it every key press
+const ADD_ICON = '<i class="ico">&#xE710;</i>';
+
+// One row per command in DEFAULT_KEYS: its keys (× removes one), ＋ to add one, ↺ back to the defaults.
+function renderKeys(list) {
+  keyRecorder = null;
+  list.textContent = '';
+  const change = (id, keys) => { setSetting('keys', withKeys(S.settings.keys, id, keys)); renderKeys(list); };
+  for (const id of Object.keys(DEFAULT_KEYS)) {
+    const keys = keymap().byCmd[id];
+    const row = el('div', 'key-row' + (S.settings.keys[id] ? ' changed' : '')), chips = el('span', 'chips'), msg = el('div', 'key-msg');
+    msg.hidden = true;
+    for (const k of keys) {
+      const chip = el('span', 'chip', keyLabel(k)), x = el('button');
+      x.innerHTML = '<i class="ico">&#xE711;</i>';
+      x.title = '移除';
+      x.onclick = () => change(id, keys.filter(y => y !== k));
+      chip.append(x);
+      chips.append(chip);
+    }
+    if (keys.length < MAX_KEYS) {
+      const add = el('button', 'chip add');
+      add.innerHTML = ADD_ICON;
+      add.title = '新增組合鍵';
+      add.onclick = () => recordKey(add, msg, keys, k => change(id, [...keys, k]));
+      chips.append(add);
+    }
+    const reset = el('button', 'icon-btn small reset');
+    reset.innerHTML = '<i class="ico">&#xE7A7;</i>';
+    reset.title = '還原預設';
+    reset.onclick = () => change(id, DEFAULT_KEYS[id]);
+    row.append(el('span', 'what', COMMANDS[id].label), chips, reset);
+    list.append(row, msg);
+  }
+}
+
+// Waits on `btn` for a key to add: a key that can't be one says why and keeps waiting; one that
+// another command has asks first; Esc or leaving the button stops.
+function recordKey(btn, msg, keys, add) {
+  const say = (text, actions = []) => {
+    msg.textContent = text;
+    msg.classList.toggle('bad', !actions.length);
+    for (const [label, fn] of actions) { const b = el('button', 'btn small', label); b.onclick = fn; msg.append(b); }
+    msg.hidden = false;
+  };
+  const stop = () => {
+    if (keyRecorder === rec) keyRecorder = null;
+    btn.classList.remove('rec');
+    btn.innerHTML = ADD_ICON;
+  };
+  const rec = e => {
+    if (/^(Control|Shift|Alt|Meta)$/.test(e.key)) return;  // a modifier on its own: wait for the rest
+    const k = shortcutOf(e);
+    if (k === 'Escape') { stop(); msg.hidden = true; return; }
+    const bad = keyProblem(k);
+    if (bad) return say(`${keyLabel(k)}：${bad}。請換一組，或按 Esc 取消。`);
+    stop();
+    msg.hidden = true;
+    if (keys.includes(k)) return;
+    const other = keymap().byKey[k];
+    if (other) {
+      say(`${keyLabel(k)} 目前是「${COMMANDS[other].label}」的快捷鍵。`,
+        [['改用在這裡', () => add(k)], ['取消', () => { msg.hidden = true; }]]);
+      return;
+    }
+    add(k);
+  };
+  keyRecorder = rec;
+  btn.classList.add('rec');
+  btn.textContent = '按下組合鍵…';
+  btn.onblur = stop;
+  btn.focus();
 }
 
 // ---- toast ----

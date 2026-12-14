@@ -185,6 +185,53 @@ test('shortcut names', () => {
   assert.equal(shortcutOf(key('F3', 'F3', { shiftKey: true })), 'Shift+F3');
   assert.equal(shortcutOf(key('Tab', 'Tab', { ctrlKey: true, shiftKey: true })), 'Ctrl+Shift+Tab');
   assert.equal(shortcutOf(key('Comma', ',', { ctrlKey: true })), 'Ctrl+,');
+  assert.equal(shortcutOf(key('Space', ' ', { ctrlKey: true })), 'Ctrl+Space');
+  assert.equal(shortcutOf(key('Semicolon', '+', { ctrlKey: true, shiftKey: true })), 'Ctrl+Shift+Plus', 'a + elsewhere is Plus too');
+});
+
+const keyProblem = get('keyProblem'), keyLabel = get('keyLabel'), keyMap = get('keyMap');
+const withKeys = get('withKeys'), cleanKeys = get('cleanKeys'), DEFAULT_KEYS = get('DEFAULT_KEYS');
+test('which keys can be shortcuts', () => {
+  for (const k of ['Ctrl+Shift+S', 'F12', 'Shift+F3', 'Alt+Z', 'Ctrl+Alt+F', 'Ctrl+PageDown', 'Ctrl+Tab', 'Ctrl+Shift+3', 'Ctrl+,']) {
+    assert.equal(keyProblem(k), '', k);
+  }
+  for (const k of ['S', 'Shift+S', '5', 'Tab', 'Alt+F4', 'Ctrl+C', 'Ctrl+Z', 'Ctrl+3', 'Alt+F', 'Alt+Shift+E',
+    'Ctrl+Space', 'Ctrl+ArrowLeft', 'Ctrl+Shift+End', 'Ctrl+Backspace', 'Ctrl+Enter', 'Ctrl+Escape', '', 'Ctrl+']) {
+    assert.ok(keyProblem(k), k);
+  }
+  for (const keys of Object.values(DEFAULT_KEYS)) for (const k of keys) assert.equal(keyProblem(k), '', `default ${k}`);
+});
+test('key labels', () => {
+  assert.equal(keyLabel('Ctrl+Plus'), 'Ctrl++');
+  assert.equal(keyLabel('Ctrl+Minus'), 'Ctrl+-');
+  assert.equal(keyLabel('Ctrl+PageDown'), 'Ctrl+PgDn');
+  assert.equal(keyLabel('Ctrl+Shift+S'), 'Ctrl+Shift+S');
+});
+test('key map: defaults, and a changed command wins its keys', () => {
+  const d = keyMap({});
+  assert.equal(d.byKey['Ctrl+Shift+S'], 'saveAs');
+  assert.equal(d.byKey['F12'], 'saveAs');
+  same(d.byCmd.newTab, ['Ctrl+N', 'Ctrl+T']);
+  const keys = new Set();
+  for (const list of Object.values(DEFAULT_KEYS)) for (const k of list) { assert.ok(!keys.has(k), `${k} twice`); keys.add(k); }
+  const m = keyMap({ print: ['Ctrl+P', 'Ctrl+S'] });
+  assert.equal(m.byKey['Ctrl+S'], 'print');
+  same(m.byCmd.save, [], 'save lost Ctrl+S to the changed print');
+});
+test('giving a command keys moves them from others and drops defaults', () => {
+  const a = withKeys({}, 'print', ['Ctrl+P', 'Ctrl+S']);
+  same(a, { print: ['Ctrl+P', 'Ctrl+S'], save: [] });
+  const b = withKeys(a, 'save', ['Ctrl+S']);
+  same(b, {}, 'Ctrl+S back to save: both at their defaults again');
+  same(withKeys({}, 'saveAs', ['Ctrl+Shift+S', 'F12']), {}, 'unchanged is not stored');
+  same(withKeys({}, 'saveAs', ['Ctrl+Shift+S']), { saveAs: ['Ctrl+Shift+S'] });
+  same(withKeys({}, 'reload', ['Ctrl+N', 'Ctrl+T']), { reload: ['Ctrl+N', 'Ctrl+T'], newTab: [] }, 'two keys of one command');
+  same(withKeys({}, 'reload', ['Ctrl+T']), { reload: ['Ctrl+T'], newTab: ['Ctrl+N'] });
+});
+test('saved keys are checked', () => {
+  for (const raw of [null, 5, 'x', [], undefined]) same(cleanKeys(raw), {});
+  same(cleanKeys({ saveAs: ['F11', 'F11', 'S', 5, 'Ctrl+C'], nope: ['F9'], print: 'Ctrl+P', save: [] }), { saveAs: ['F11'], save: [] });
+  same(cleanKeys({ reload: ['F6', 'F7', 'F8', 'F9', 'F10'] }).reload, ['F6', 'F7', 'F8', 'F9']);
 });
 
 const loadState = get('loadState'), DEFAULTS = get('DEFAULTS');
@@ -199,7 +246,9 @@ test('a missing or damaged state starts fresh', () => {
 test('odd settings fall back one by one', () => {
   const st = loadState(JSON.stringify({ settings: {
     theme: 'pink', font: '  ', size: 500, zoom: 333, tabSize: 3, newEnc: 'latin1', newEol: 'lf', wrap: 'yes', restore: false,
+    keys: { saveAs: ['F11', 'Q'], bogus: ['F9'] },
   } }));
+  same(st.settings.keys, { saveAs: ['F11'] });
   assert.equal(st.settings.theme, 'system');
   assert.equal(st.settings.font, 'Consolas');
   assert.equal(st.settings.size, 72);
